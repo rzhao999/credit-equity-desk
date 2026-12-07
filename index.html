@@ -190,6 +190,9 @@ details.report .rbody .scroll { margin: 8px 0 10px; }
 #tour .tdots i.on { background: var(--accent); width: 18px; border-radius: 99px; }
 #tour .tact { display: flex; gap: 6px; }
 #tour .tact button { font-size: 12.5px; padding: 4px 10px; }
+.livepill { display: none; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; color: var(--good-text); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.livepill.show { display: inline-flex; }
+.ldot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); display: inline-block; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
@@ -203,6 +206,7 @@ details.report .rbody .scroll { margin: 8px 0 10px; }
       <label class="help" for="runsel" title="The agents worked on credit against equity twice. Each run has its own versions and its own decision.">Run</label>
       <select id="runsel" aria-label="Choose a run"></select>
     </span>
+    <button id="livepill" class="livepill" title="Latest daily market close from Yahoo Finance"></button>
     <button id="theme" title="Switch light / dark" aria-label="Switch light or dark">◐</button>
   </div>
 </header>
@@ -262,7 +266,12 @@ function pager() { const i = VIEWS.findIndex(([k]) => k === state.view), a = VIE
   return `<div class="pager">${a ? `<button data-go="${a[0]}">← ${a[1]}</button>` : "<span></span>"}${b ? `<button class="on" data-go="${b[0]}">Next: ${b[1]} →</button>` : `<button data-go="search">Back to start</button>`}</div>`; }
 const PER = { dev: "Study", held: "Held-back", fresh: "New" };
 const PERHELP = { dev: "visible to agents", held: "sealed, run once", fresh: "unseen 2024–2026" };
-const state = { run: 0, view: "search", tour: null, srch: 0, hz: "5D", ssig: null, ssort: "seen", shown: null, period: "all", version: null, vper: "dev", signal: 0, rule: null, sort: "earn", reading: "filed", arm: 0, cell: null, rcell: null, sig: 0, vsort: "sharpe", wkind: "perf", wwin: 252, went: 1.5, wcost: 1, wper: "dev" };
+const state = { run: 0, view: "search", tour: null, live: null, sigTouched: false, srch: 0, hz: "5D", ssig: null, ssort: "seen", shown: null, period: "all", version: null, vper: "dev", signal: 0, rule: null, sort: "earn", reading: "filed", arm: 0, cell: null, rcell: null, sig: 0, vsort: "sharpe", wkind: "perf", wwin: 252, went: 1.5, wcost: 1, wper: "dev" };
+function allTodaySignals() {
+  const base = D.today.signals.map((s, i) => ({ ...s, shortLabel: i === 0 ? "Rolling z-score (study)" : "Level gap (study)", live: false, studyIdx: i }));
+  const live = (state.live && state.live.signals || []).map(s => ({ ...s, shortLabel: s.label.replace("Live · ", "").replace(" credit ", " "), live: true, studyIdx: 0 }));
+  return live.concat(base);
+}
 
 // ---------- theme ----------
 (function () {
@@ -506,14 +515,17 @@ function sigDetail(q) {
   $$("#sigdetail tr[data-sh]").forEach(e => e.onclick = () => { state.hz = e.dataset.sh; render(); });
 }
 function overview(run) {
-  const T = D.today.signals[state.sig], sv = D.regimes.surveys[state.sig], reg0 = D.regimes.surveys[0];
-  const kind = state.sig === 0 ? "perf" : "level", win = state.sig === 0 ? 252 : 504;
+  const sigs = allTodaySignals();
+  if (state.sig >= sigs.length) state.sig = 0;
+  const T = sigs[state.sig], si = T.studyIdx ?? 0, sv = D.regimes.surveys[si], reg0 = D.regimes.surveys[0];
+  const kind = si === 0 ? "perf" : "level", win = si === 0 ? 252 : 504;
   const cell = D.what_if.cells.find(c => c.kind === kind && c.window === win && c.entry === 1.5 && c.cost === 1);
   const base = D.what_if.cells.find(c => c.kind === "perf" && c.window === 252 && c.entry === 1.5 && c.cost === 1);
   const hz = D.regimes.surveys[0].horizons, strong = hz.some(h => Math.abs(h.t_value) >= 2);
   const none = !(reg0.p_earn < 0.01 && reg0.p_timing < 0.01);
   const kept = run.variants.filter(v => v.verdict === "keep").length;
   const stand = T.pos === 0 ? `Flat (opens beyond ±${T.entry}).` : `Since ${esc(T.since)} (${T.days}d).`;
+  const regsNow = T.live && state.live && state.live.regimes ? state.live.regimes : D.today.regimes;
   return `
   <div id="g-o-hero" class="card call" style="border-left-color:var(--accent)">
     <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)">Credit vs equity · US daily, ${run.windows.dev[0].slice(0, 4)}–${run.windows.fresh[1].slice(0, 4)}</div>
@@ -524,14 +536,15 @@ function overview(run) {
     </ul>
   </div>
   <section id="g-o-now" style="margin-top:18px">
-    <div class="charthead"><h2>Signal now</h2><div class="seg" id="sigtoday">${D.today.signals.map((x, i) => `<button class="${i === state.sig ? "on" : ""}" data-i="${i}">${i === 0 ? "Rolling z-score" : "Level gap"}</button>`).join("")}</div></div>
+    <div class="charthead"><h2>Signal now ${T.live ? `<span class="badge good" style="margin-left:6px"><i class="ldot"></i> Yahoo Finance · ${esc(T.date)}</span>` : ""}</h2><div class="seg" id="sigtoday">${sigs.map((x, i) => `<button class="${i === state.sig ? "on" : ""}" data-i="${i}">${x.live ? `<i class="ldot" style="margin-right:5px"></i>` : ""}${esc(x.shortLabel)}</button>`).join("")}</div></div>
     <div class="card" style="margin-top:8px">
       <div class="grid2" style="grid-template-columns:minmax(210px,280px) 1fr">
         <div><div class="tile"><div class="label">z-score · ${esc(T.date)}</div><div class="big">${T.z > 0 ? "+" : ""}${num(T.z)}</div></div>
           <div style="margin-top:10px"><span class="badge ${T.pos ? "warn" : ""}">${sideText(T.pos)}</span></div>
           <div class="sub" style="margin-top:5px;color:var(--text-2)">${stand}</div>
-          <div class="chips" style="margin-top:12px">${Object.entries(D.today.regimes).filter(([, v]) => v).map(([k, v]) => `<span class="badge">${esc(REG[k] || k)}: ${esc(v)}</span>`).join("")}</div></div>
-        <div><div id="c-z"></div><div class="help">2-year z-score · dashed ±${T.entry} entry · shaded = in trade (green long credit, red short).</div></div>
+          ${T.note ? `<div class="help" style="margin-top:4px">${esc(T.note)}</div>` : ""}
+          <div class="chips" style="margin-top:12px">${Object.entries(regsNow).filter(([, v]) => v).map(([k, v]) => `<span class="badge">${esc(REG[k] || k)}: ${esc(v)}</span>`).join("")}</div></div>
+        <div><div id="c-z"></div><div class="help">2-year z-score · dashed ±${T.entry} entry · shaded = in trade (green long credit, red short).${T.live && state.live ? ` Auto-refreshed ${esc(state.live.updated_utc)}.` : ""}</div></div>
       </div>
     </div>
   </section>
@@ -768,8 +781,9 @@ function render() {
     $$("#vpick button").forEach(b => b.onclick = () => { const n = b.dataset.v; state.shown.has(n) ? (state.shown.size > 1 && state.shown.delete(n)) : state.shown.add(n); render(); });
     $$("#ppick button").forEach(b => b.onclick = () => { state.period = b.dataset.p; render(); });
     growthChart($("#c-growth"), run);
-    $$("#sigtoday button").forEach(b => b.onclick = () => { state.sig = +b.dataset.i; render(); });
-    zChart($("#c-z"), D.today.signals[state.sig]);
+    $$("#sigtoday button").forEach(b => b.onclick = () => { state.sig = +b.dataset.i; state.sigTouched = true; render(); });
+    const sigs = allTodaySignals();
+    zChart($("#c-z"), sigs[state.sig] || sigs[0]);
   }
   if (state.view === "more") {
     const bind = (id, key, f) => $$(`#${id} button`).forEach(b => b.onclick = () => { state[key] = f(b.dataset.k); render(); });
@@ -831,8 +845,19 @@ if (VIEWS.some(([k]) => "#" + k === location.hash)) state.view = location.hash.s
 const sel = $("#runsel");
 sel.innerHTML = D.runs.map((r, i) => `<option value="${i}">Run ${i + 1}: ${r.variants.some(v => v.name === r.choice) ? "picked a strategy" : "picked nothing"}</option>`).join("");
 sel.onchange = () => { state.run = +sel.value; state.shown = null; state.version = null; render(); };
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (state.view === "search") scatter($("#c-scatter"), D.searches[state.srch]); if (state.view === "overview") { growthChart($("#c-growth"), D.runs[state.run]); zChart($("#c-z"), D.today.signals[state.sig]); } }, 120); });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (state.view === "search") scatter($("#c-scatter"), D.searches[state.srch]); if (state.view === "overview") { growthChart($("#c-growth"), D.runs[state.run]); const sigs = allTodaySignals(); zChart($("#c-z"), sigs[state.sig] || sigs[0]); } }, 120); });
 render();
+fetch("./live.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(live => {
+  if (!live || !Array.isArray(live.signals) || !live.signals.length) return;
+  state.live = live;
+  if (!state.sigTouched) state.sig = 0;
+  const pill = $("#livepill");
+  pill.innerHTML = `<i class="ldot"></i>Live · ${esc(live.as_of || live.signals[0].date)}`;
+  pill.title = `${live.source || "Yahoo Finance"} · updated ${live.updated_utc || ""}`;
+  pill.classList.add("show");
+  pill.onclick = () => { state.sig = 0; go("overview"); };
+  if (state.view === "overview") render();
+}).catch(() => {});
 </script>
 </body>
 </html>

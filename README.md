@@ -33,6 +33,7 @@ None of the picks held up on sealed data, and the agents flagged that themselves
 
 ## Notes
 
+- **Auto-updated live ETF signals:** a weekday GitHub Action ([`update-live.yml`](.github/workflows/update-live.yml)) pulls latest closes from Yahoo Finance (`LQD`, `HYG`, `IEF`, `SPY`, `^TNX`, `^VIX`) into `live.json` so the **Signal now** view shows current traded-ETF z-scores automatically.
 - **Self-contained static page:** `index.html` embeds only summary statistics, agent code, and agent text—no raw price tables, no external fonts or scripts, and no tracking.
 - **Private codebase:** the full multi-agent harness, evaluation code, and data pipelines live in a private repository; this repository publishes the interactive viewer.
 - **Research prototype:** not investment advice.
