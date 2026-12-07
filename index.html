@@ -134,6 +134,19 @@ ul.caveats li { margin-bottom: 5px; }
 .heat button { width: 92px; height: 54px; border-radius: 8px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
 .heat button small { display: block; font-weight: 400; color: var(--text-2); font-size: 11px; }
 .heat button.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+.guide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 28px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); margin-bottom: 16px; }
+@media (max-width: 880px) { .guide { grid-template-columns: 1fr; } }
+.guide .q { font-size: 17px; font-weight: 650; letter-spacing: -.01em; margin: 2px 0 4px; }
+.guide .eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-2); }
+.guide ol { margin: 4px 0 0; padding-left: 20px; }
+.guide li { margin-bottom: 3px; }
+.tabcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.tabcard { text-align: left; padding: 12px 14px; border-radius: 12px; background: var(--surface); display: block; width: 100%; }
+.tabcard b { display: block; font-size: 14px; }
+.tabcard span { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 3px; }
+.tabcard em { display: block; font-style: normal; color: var(--accent); font-size: 12.5px; margin-top: 6px; }
+.pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 28px; }
+.pager button { padding: 8px 14px; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
@@ -142,11 +155,11 @@ ul.caveats li { margin-bottom: 5px; }
 <header>
   <div class="bar">
     <h1>Credit vs equity desk</h1>
-    <label class="help" for="runsel">Run</label>
+    <label class="help" for="runsel" title="The agents worked on the question twice. Each run has its own strategies and its own decision.">Agents' run</label>
     <select id="runsel" aria-label="Choose a run"></select>
     <div class="views" id="views" role="tablist" aria-label="Views"></div>
     <span class="spacer"></span>
-    <button id="theme" title="Switch light / dark">◐ Theme</button>
+    <button id="theme" title="Switch light / dark" aria-label="Switch light or dark">◐</button>
   </div>
 </header>
 <main id="app"></main>
@@ -159,6 +172,22 @@ const num = (x, d = 2) => (x == null || isNaN(x)) ? "–" : Number(x).toFixed(d)
 const SVGNS = "http://www.w3.org/2000/svg";
 const S = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const VIEWS = [["overview", "Bottom line"], ["versions", "Strategies"], ["whatif", "What if"], ["regimes", "Regimes"], ["tests", "Can you trust it?"], ["about", "Method and limits"]];
+const GUIDE = {
+  overview: { q: "Should I trade this?", what: "The answer first, then what the signal says today and what each strategy would have made.",
+    how: ["Read the verdict and its four reasons.", "Switch between the two signals to see today's reading.", "Turn strategies on and off in the chart, and pick a period."] },
+  versions: { q: "Which versions were tried, and how did each do?", what: "Every strategy the agents proposed, ranked side by side, with the argument for and against each and its full trade list.",
+    how: ["Pick a period. Held-back and new years are the honest test.", "Click a column heading to rank by it.", "Click a strategy to open its case, trades and P&L by regime."] },
+  whatif: { q: "Does the result depend on the exact settings?", what: "Re-run the two signals with a different window, entry level or cost. A real edge survives small changes.",
+    how: ["Choose a signal, window, entry level and cost.", "Read the three period tiles.", "Look at the grid: mostly red means the idea fails everywhere, not just at one setting."] },
+  regimes: { q: "Is there a market regime where it works?", what: "Sixteen regime rules tested on each signal, with a check for luck, and the two regime claims that were withdrawn.",
+    how: ["Pick the signal.", "Read the four tiles: the last one is the verdict.", "Click any rule in the table to see its numbers. Use the three buttons at the bottom to see what the timing fix changed."] },
+  tests: { q: "Can I trust what the agents conclude?", what: "The same desk run on made-up data where the right answer is known, to count how often it is fooled.",
+    how: ["Pick a desk: agents or scripted, with or without the enforced luck check.", "Read the counts: false picks and real edges found.", "Click a square to see what the desk did on that table."] },
+  about: { q: "How was this built, and what are its limits?", what: "The desk's steps, the data, the definitions and the caveats.", how: ["Read the limits before quoting any number from this page."] },
+};
+const guideCard = v => { const g = GUIDE[v]; return `<div class="card guide"><div><div class="eyebrow">This tab answers</div><div class="q">${g.q}</div><div style="color:var(--text-2)">${g.what}</div></div><div><div class="eyebrow">How to use it</div><ol>${g.how.map(h => `<li>${h}</li>`).join("")}</ol></div></div>`; };
+function pager() { const i = VIEWS.findIndex(([k]) => k === state.view), a = VIEWS[i - 1], b = VIEWS[i + 1];
+  return `<div class="pager">${a ? `<button data-go="${a[0]}">← ${a[1]}</button>` : "<span></span>"}${b ? `<button class="on" data-go="${b[0]}">Next: ${b[1]} →</button>` : `<button data-go="overview">Back to the bottom line</button>`}</div>`; }
 const PER = { dev: "Study years", held: "Held-back years", fresh: "New years" };
 const PERHELP = { dev: "the agents saw results here", held: "kept out of sight; run once after they chose", fresh: "nobody had used them" };
 const state = { run: 0, view: "overview", shown: null, period: "all", version: null, vper: "dev", signal: 0, rule: null, sort: "earn", reading: "filed", arm: 0, cell: null, rcell: null, sig: 0, vsort: "sharpe", wkind: "perf", wwin: 252, went: 1.5, wcost: 1, wper: "dev" };
@@ -284,8 +313,11 @@ function overview(run) {
       <li><b>Regimes:</b> ${regime ? "one regime rule passes the luck check for the rolling z-score." : `none of ${sv.rules.length} regime rules separates the signal's good days from its bad ones better than luck would.`}</li>
       ${A ? `<li><b>How far to trust the desk:</b> on made-up data with no edge in it, the agents still picked a trade on ${nul.filter(r => r.picked).length} of ${nul.length} tables.</li>` : ""}
     </ul>
-    <div style="margin-top:10px" class="seg"><button data-go="versions">Compare the strategies</button><button data-go="whatif">Try other settings</button><button data-go="regimes">See the regimes</button></div>
+    
   </div>
+  <section><h2>What is in each tab</h2>
+    <div class="tabcards">${VIEWS.slice(1).map(([k, n]) => `<button class="tabcard" data-go="${k}"><b>${n}</b><span>${GUIDE[k].q}</span><em>Open →</em></button>`).join("")}</div>
+  </section>
   <section><h2>Where the signal stands now</h2>
     <p class="lede">The reading at the last close in the data. It is shown so you can see what the signal says, not as a recommendation: the tests above say it has no reliable edge.</p>
     <div class="card">
@@ -531,10 +563,10 @@ function render() {
   const run = D.runs[state.run];
   if (!state.shown) state.shown = new Set(["baseline", run.choice, run.variants.slice().sort((a, b) => b.periods.dev.stats.t_value - a.periods.dev.stats.t_value)[0].name].filter(n => run.variants.some(v => v.name === n)));
   if (!state.version || !run.variants.some(v => v.name === state.version)) state.version = run.variants.some(v => v.name === run.choice) ? run.choice : run.variants[0].name;
-  $("#views").innerHTML = VIEWS.map(([k, n]) => `<button role="tab" aria-selected="${k === state.view}" class="${k === state.view ? "on" : ""}" data-view="${k}">${n}</button>`).join("");
+  $("#views").innerHTML = VIEWS.map(([k, n]) => `<button role="tab" aria-selected="${k === state.view}" class="${k === state.view ? "on" : ""}" data-view="${k}" title="${GUIDE[k].q}">${n}</button>`).join("");
   $$("#views button").forEach(b => b.onclick = () => go(b.dataset.view));
   const app = $("#app");
-  app.innerHTML = state.view === "overview" ? overview(run) : state.view === "versions" ? versions(run) : state.view === "whatif" ? whatifView() : state.view === "regimes" ? regimesView() : state.view === "tests" ? testsView() : about(run);
+  app.innerHTML = guideCard(state.view) + (state.view === "overview" ? overview(run) : state.view === "versions" ? versions(run) : state.view === "whatif" ? whatifView() : state.view === "regimes" ? regimesView() : state.view === "tests" ? testsView() : about(run)) + pager();
   $$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   if (state.view === "overview") {
     $("#vpick").innerHTML = run.variants.map(v => `<button class="pick ${state.shown.has(v.name) ? "on" : ""}" data-v="${esc(v.name)}" aria-pressed="${state.shown.has(v.name)}">${swatch(colourOf(run, v.name), "line")}${esc(v.title)}${v.name === run.choice ? " ★" : ""}</button>`).join("");
@@ -574,7 +606,7 @@ function render() {
 function go(view) { state.view = view; try { history.replaceState(null, "", "#" + view); } catch (e) {} render(); scrollTo(0, 0); }
 if (VIEWS.some(([k]) => "#" + k === location.hash)) state.view = location.hash.slice(1);
 const sel = $("#runsel");
-sel.innerHTML = D.runs.map((r, i) => `<option value="${i}">${i === 0 ? "First run" : i === 1 ? "Second run" : "Run " + (i + 1)} · ${esc(r.tag)} · chose ${esc(r.choice)}</option>`).join("");
+sel.innerHTML = D.runs.map((r, i) => `<option value="${i}">Run ${i + 1}: ${r.variants.some(v => v.name === r.choice) ? "the desk picked a strategy" : "the desk picked nothing"}</option>`).join("");
 sel.onchange = () => { state.run = +sel.value; state.shown = null; state.version = null; render(); };
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (state.view === "overview") { growthChart($("#c-growth"), D.runs[state.run]); zChart($("#c-z"), D.today.signals[state.sig]); } }, 120); });
 render();
