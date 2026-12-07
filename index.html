@@ -121,9 +121,9 @@ ul.caveats { margin: 6px 0 0; padding-left: 18px; color: var(--text-2); max-widt
 ul.caveats li { margin-bottom: 5px; }
 .call { border-left: 4px solid var(--bad); }
 .call.ok { border-left-color: var(--good); }
-.call h2 { font-size: 22px; margin: 8px 0 6px; letter-spacing: -.01em; max-width: 900px; }
-.call ul { margin: 8px 0 0; padding-left: 18px; max-width: 900px; }
-.call li { margin-bottom: 5px; }
+.call h2 { font-size: 20px; margin: 4px 0 6px; letter-spacing: -.01em; max-width: 900px; }
+.call ul { margin: 6px 0 0; padding-left: 18px; max-width: 900px; }
+.call li { margin-bottom: 4px; }
 .big { font-size: 34px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .blotter { max-height: 300px; overflow: auto; }
@@ -190,24 +190,18 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "
 const num = (x, d = 2) => (x == null || isNaN(x)) ? "–" : Number(x).toFixed(d);
 const SVGNS = "http://www.w3.org/2000/svg";
 const S = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
-const VIEWS = [["search", "Signal search"], ["overview", "Credit vs equity"], ["regimes", "Regimes"], ["versions", "The agents' analysis"], ["more", "Checks and limits"]];
+const VIEWS = [["search", "Signal search"], ["overview", "Credit vs equity"], ["regimes", "Regimes"], ["versions", "Agents' analysis"], ["more", "Checks & limits"]];
 const GUIDE = {
-  search: { q: "Can agents find good signals?", what: "Every signal the agents came up with, how it scored on the data they could see, and how it scored on later data that was sealed from them.",
-    how: ["Read the scoreboard: one row per search.", "Pick a search. Each dot is one signal the agent wrote; a good signal sits top right.", "Click a dot or a row to see the agent's code and numbers."] },
-  overview: { q: "The example: does the gap between credit and equity close again?", what: "The rolling z-score of credit against equity: where it stands, whether it predicts what happens next, and what trading it would have made.",
-    how: ["Read the three findings.", "Switch between the two ways of measuring the gap.", "Hover the charts for values."] },
-  regimes: { q: "In which market regimes does the signal work?", what: "Sixteen regime rules tested on the signal, with a check that the best one is more than luck.",
-    how: ["Pick the signal.", "Read the four tiles: the last one is the answer.", "Click any rule in the table to see its numbers."] },
-  versions: { q: "What did the agents try, and how did they argue?", what: "Every version of the signal the researcher agent proposed, the devil's advocate's objections, and what the head of desk decided.",
-    how: ["Pick a period and click a column to rank.", "Click a version to read the case for and against it.", "Its trades and its P&L by regime are below."] },
-  more: { q: "How far can this analysis be trusted?", what: "Three checks: other settings, the same agents on made-up data with a known answer, and the limits of the data.",
-    how: ["Change the settings and watch whether the result holds.", "Click a square to see one made-up table.", "Read the limits before quoting a number."] },
+  search: "Signals the agents wrote, tested on seen vs sealed data",
+  overview: "Credit vs equity rolling z-score: signal now, predictability, and backtest",
+  regimes: "16 market-regime rules checked against multiple-testing luck",
+  versions: "Variants proposed, devil's advocate objections, and trades",
+  more: "Parameter sensitivity, synthetic known-answer tests, and caveats",
 };
-const guideCard = v => { const g = GUIDE[v]; return `<div class="card guide"><div><div class="eyebrow">This tab answers</div><div class="q">${g.q}</div><div style="color:var(--text-2)">${g.what}</div></div><div><div class="eyebrow">How to use it</div><ol>${g.how.map(h => `<li>${h}</li>`).join("")}</ol></div></div>`; };
 function pager() { const i = VIEWS.findIndex(([k]) => k === state.view), a = VIEWS[i - 1], b = VIEWS[i + 1];
-  return `<div class="pager">${a ? `<button data-go="${a[0]}">← ${a[1]}</button>` : "<span></span>"}${b ? `<button class="on" data-go="${b[0]}">Next: ${b[1]} →</button>` : `<button data-go="search">Back to the start</button>`}</div>`; }
-const PER = { dev: "Study years", held: "Held-back years", fresh: "New years" };
-const PERHELP = { dev: "the agents saw results here", held: "kept out of sight; run once after they chose", fresh: "nobody had used them" };
+  return `<div class="pager">${a ? `<button data-go="${a[0]}">← ${a[1]}</button>` : "<span></span>"}${b ? `<button class="on" data-go="${b[0]}">Next: ${b[1]} →</button>` : `<button data-go="search">Back to start</button>`}</div>`; }
+const PER = { dev: "Study", held: "Held-back", fresh: "New" };
+const PERHELP = { dev: "visible to agents", held: "sealed, run once", fresh: "unseen 2024–2026" };
 const state = { run: 0, view: "search", srch: 0, hz: "5D", ssig: null, ssort: "seen", shown: null, period: "all", version: null, vper: "dev", signal: 0, rule: null, sort: "earn", reading: "filed", arm: 0, cell: null, rcell: null, sig: 0, vsort: "sharpe", wkind: "perf", wwin: 252, went: 1.5, wcost: 1, wper: "dev" };
 
 // ---------- theme ----------
@@ -224,16 +218,16 @@ const state = { run: 0, view: "search", srch: 0, hz: "5D", ssig: null, ssort: "s
 
 // ---------- words ----------
 function luck(t) {
-  if (t == null || isNaN(t)) return { cls: "", icon: "–", head: "No trades" };
-  if (t >= 2) return { cls: "good", icon: "✓", head: "Probably more than luck" };
-  if (t <= -2) return { cls: "bad", icon: "✗", head: "Reliably losing" };
-  return { cls: "warn", icon: "ⓘ", head: "Could be luck" };
+  if (t == null || isNaN(t)) return { cls: "", icon: "–", head: "None", tip: "No trades" };
+  if (t >= 2) return { cls: "good", icon: "✓", head: "Holds", tip: "t ≥ 2: unlikely by luck" };
+  if (t <= -2) return { cls: "bad", icon: "✗", head: "Loses", tip: "t ≤ -2: reliably negative" };
+  return { cls: "warn", icon: "ⓘ", head: "Noise", tip: "|t| < 2: could be luck" };
 }
-const luckBadge = t => { const L = luck(t); return `<span class="badge ${L.cls}">${L.icon} ${L.head}</span>`; };
+const luckBadge = t => { const L = luck(t); return `<span class="badge ${L.cls}" title="${L.tip}">${L.icon} ${L.head}</span>`; };
 function verdictBadge(v) {
-  if (v.verdict === "keep") return `<span class="badge good">✓ Kept by the critic</span>`;
-  if (v.verdict === "drop") return `<span class="badge bad">✗ Dropped by the critic</span>`;
-  return `<span class="badge">– Not reviewed</span>`;
+  if (v.verdict === "keep") return `<span class="badge good">✓ Kept</span>`;
+  if (v.verdict === "drop") return `<span class="badge bad">✗ Dropped</span>`;
+  return `<span class="badge">– Unreviewed</span>`;
 }
 const REG = { vol: "equity volatility", spread_level: "spread level", spread_trend: "spread trend", equity_trend: "equity trend", rates_trend: "10-year yield trend", curve: "yield curve", jump: "jump-model state" };
 function niceRegime(r) { if (!r) return ""; const [k, v] = r.split("="); return k.startsWith("rule:") ? `rule ${k.slice(5)} is ${v}` : `${REG[k] || k.replace(/_/g, " ")} is ${v === "*" ? "whichever side has paid so far (learned as it goes)" : v}`; }
@@ -247,7 +241,19 @@ function plainSpec(s) {
 }
 const colourOf = (run, name) => name === "baseline" ? "var(--text-2)" : `var(--s${(run.variants.filter(v => v.name !== "baseline").findIndex(v => v.name === name) % 8) + 1})`;
 const swatch = (colour, kind = "") => `<i class="sw ${kind}" style="background:${colour}"></i>`;
-const short = d => { const x = d.split(" (labels")[0].split(", against")[0]; return x.charAt(0).toUpperCase() + x.slice(1) + (d.includes("terciles") ? " (thirds)" : ""); };
+const short = d => {
+  let x = d.split(" (labels")[0].split(", against")[0].replace(/^the /i, "").replace(/, above or below zero/i, " vs 0");
+  x = x.replace(/volatility of the equity index's daily returns/i, "Equity vol").replace(/volatility of the spread's daily changes/i, "Credit vol")
+       .replace(/correlation over 63 days of equity returns with credit returns.*/i, "63d equity–credit correlation")
+       .replace(/equity index against its highest close of the last 126 days.*/i, "126d equity drawdown")
+       .replace(/equity index against its own average over 200 days/i, "Equity vs 200d avg")
+       .replace(/equity index's return over (\d+) days/i, "$1d equity return")
+       .replace(/spread's change over (\d+) days/i, "$1d spread change")
+       .replace(/10-year yield's change over (\d+) days/i, "$1d 10y yield change")
+       .replace(/10-year yield minus the 2-year yield/i, "Yield curve (10y−2y)")
+       .replace(/credit spread's level/i, "Credit spread level");
+  return x.charAt(0).toUpperCase() + x.slice(1) + (d.includes("terciles") ? " (thirds)" : "");
+};
 
 // ---------- helpers ----------
 function tipFor(host) {
@@ -345,68 +351,70 @@ function mdReport(text) {
 }
 function searchView() {
   const Q = D.searches || [];
-  if (!Q.length) return `<div class="card">No stock signal searches were included in this build.</div>`;
+  if (!Q.length) return `<div class="card">No stock signal searches included.</div>`;
   const q = Q[state.srch], h = state.hz;
   if (!state.ssig || !q.signals.some(x => x.name === state.ssig)) state.ssig = q.chosen;
   const tv = (x, w) => x[w][h].t_value;
   const rows = q.signals.slice().sort((a, b) => tv(b, state.ssort) - tv(a, state.ssort));
   const held = q.signals.filter(x => tv(x, "sealed") >= 2).length, looked = q.signals.filter(x => tv(x, "seen") >= 2).length;
   const rho = spearman(q.signals.map(x => tv(x, "seen")), q.signals.map(x => tv(x, "sealed")));
-  const board = Q.map((x, i) => { const c = x.signals.find(g => g.name === x.chosen); return `<tr class="click ${i === state.srch ? "sel" : ""}" data-q="${i}"><td><b>${esc(x.universe)}</b></td><td class="num">${x.tried}</td><td>${esc(pretty(x.chosen))}, held ${esc(x.holding)}</td><td class="num">${c ? num(c.seen[x.holding].t_value) : "–"}</td><td class="num">${c ? num(c.sealed[x.holding].t_value) : "–"}</td><td>${c ? luckBadge(c.sealed[x.holding].t_value) : ""}</td><td class="num">$${x.cost.toFixed(2)}, ${Math.round(x.seconds / 60) || 1} min</td></tr>`; }).join("")
-    + D.runs.map((r, i) => { const c = r.variants.find(v => v.name === r.choice); return `<tr class="click" data-run="${i}"><td><b>US credit against US equity</b> (run ${i + 1})</td><td class="num">${r.variants.length}</td><td>${c ? esc(c.title) : "nothing: the desk declined"}</td><td class="num">${c ? num(c.periods.dev.stats.t_value) : "–"}</td><td class="num">${c ? num(c.periods.held.stats.t_value) : "–"}</td><td>${c ? luckBadge(c.periods.held.stats.t_value) : `<span class="badge">– no pick</span>`}</td><td class="num">$${r.cost.toFixed(2)}</td></tr>`; }).join("");
+  const uShort = u => u.replace("478 US stocks, ", "478 US stocks · ").replace("company accounts", "accounts");
+  const board = Q.map((x, i) => { const c = x.signals.find(g => g.name === x.chosen); return `<tr class="click ${i === state.srch ? "sel" : ""}" data-q="${i}"><td><b>${esc(uShort(x.universe))}</b></td><td class="num">${x.tried}</td><td>${esc(pretty(x.chosen))} (${esc(x.holding)})</td><td class="num">${c ? num(c.seen[x.holding].t_value) : "–"}</td><td class="num">${c ? num(c.sealed[x.holding].t_value) : "–"}</td><td>${c ? luckBadge(c.sealed[x.holding].t_value) : ""}</td><td class="num">$${x.cost.toFixed(2)}</td></tr>`; }).join("")
+    + D.runs.map((r, i) => { const c = r.variants.find(v => v.name === r.choice); return `<tr class="click" data-run="${i}"><td><b>US credit vs equity</b> · run ${i + 1}</td><td class="num">${r.variants.length}</td><td>${c ? esc(c.title) : "None (declined)"}</td><td class="num">${c ? num(c.periods.dev.stats.t_value) : "–"}</td><td class="num">${c ? num(c.periods.held.stats.t_value) : "–"}</td><td>${c ? luckBadge(c.periods.held.stats.t_value) : `<span class="badge">– Declined</span>`}</td><td class="num">$${r.cost.toFixed(2)}</td></tr>`; }).join("");
   const total = Q.reduce((s, x) => s + x.tried, 0) + D.runs.reduce((s, r) => s + r.variants.length, 0);
   const good = Q.reduce((s, x) => s + x.signals.filter(g => g.sealed[x.holding].t_value >= 2 && g.seen[x.holding].t_value >= 2).length, 0)
     + D.runs.filter(r => { const c = r.variants.find(v => v.name === r.choice); return c && c.periods.dev.stats.t_value >= 2 && c.periods.held.stats.t_value >= 2 && c.periods.fresh.stats.t_value >= 2; }).length;
+  const rejected = /not worth|failed|weak|noise/i.test(q.verdict);
   return `
   <div class="card call" style="border-left-color:var(--accent)">
-    <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)">Agents searching for trading signals</div>
-    <h2>The agents proposed and tested ${total} signals. ${good ? `${good} held up on data they never saw.` : "None has held up yet on data they never saw, and the agents said so themselves."}</h2>
-    <div style="max-width:900px">An agent writes each signal as a few lines of code. Code then scores it: no peeking at later prices, costs taken off, the number of tries counted against it. Part of the data is sealed until the agent has made its one final choice. What this shows so far is a search that does not fool itself. What it needs next is better raw material: a desk's own hypotheses and data.</div>
+    <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)">Agent signal search</div>
+    <h2>${total} signals tested. ${good ? `${good} held up on sealed data.` : "None held up on sealed data — and the agents said so."}</h2>
+    <div style="color:var(--text-2);max-width:820px">Agents write signals as Python code; deterministic checks strip look-ahead, deduct costs, and open sealed years once.</div>
   </div>
-  <section><h2>Scoreboard</h2>
-    <p class="lede">One row per search. "Seen" is the data the agent worked on; "sealed" is later data it never had. A t-stat above about 2 is hard to get by luck. Click a row to open it.</p>
-    <div class="card"><div class="scroll"><table id="board"><tr><th>Where it searched</th><th class="num">Signals tried</th><th>The agent's pick</th><th class="num">t-stat, seen</th><th class="num">t-stat, sealed</th><th>Out of sample</th><th class="num">Cost</th></tr>${board}</table></div></div>
-  </section>
-  <section><h2>Every signal in this search: ${esc(q.universe)}</h2>
-    <p class="lede">Each dot is one signal the agent wrote. Across: how it scored on the years the agent could see (${q.seen[0].slice(0, 7)} to ${q.seen[1].slice(0, 7)}). Up: how it scored on the sealed years (${q.sealed[0].slice(0, 7)} to ${q.sealed[1].slice(0, 7)}). A signal worth having sits in the top right corner.</p>
-    <div class="charthead"><div class="seg" id="qpick">${Q.map((x, i) => `<button class="${i === state.srch ? "on" : ""}" data-i="${i}">${esc(x.universe)}</button>`).join("")}</div>
-      <div class="seg" id="hzpick">${["1D", "5D", "21D"].map(k => `<button class="${k === h ? "on" : ""}" data-k="${k}">Held ${k.replace("D", "")} day${k === "1D" ? "" : "s"}</button>`).join("")}</div></div>
-    <div class="tiles" style="margin-top:12px">
-      <div class="card tile"><div class="label">Looked good while searching</div><div class="value">${looked} of ${q.signals.length}</div><div class="sub">t-stat of 2 or more on the years the agent could see</div></div>
-      <div class="card tile"><div class="label">Good on sealed data</div><div class="value">${held} of ${q.signals.length}</div><div class="sub">t-stat of 2 or more on years the agent never had</div></div>
-      <div class="card tile"><div class="label">Did the search ranking carry over?</div><div class="verdict">${rho >= 0.5 ? `<span class="badge good">✓ Yes</span>` : rho > 0.2 ? `<span class="badge warn">ⓘ Weakly</span>` : `<span class="badge bad">✗ No</span>`}</div><div class="value">${num(rho)}</div><div class="sub">rank correlation between the two periods (1 = same order)</div></div>
-      <div class="card tile"><div class="label">The agent's own verdict</div><div class="sub" style="color:var(--text);font-size:13px;margin-top:6px">"${esc(q.verdict)}"</div><div class="sub" style="margin-top:6px">From the agent's own holdout inside ${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)}, before the sealed ${q.sealed[0].slice(0, 4)}–${q.sealed[1].slice(0, 4)} test.</div></div>
-    </div>
-    <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px">
-      <div class="card"><div id="c-scatter"></div><div class="help">★ the agent's pick. Shaded corner: t-stat of 2 or more in both periods.</div></div>
-      <div class="card detail" id="sigdetail"></div>
-    </div>
-    <div class="card" style="margin-top:14px"><div class="scroll"><table id="sigtable"><tr><th>Signal</th>${[["seen", "t-stat, seen"], ["sealed", "t-stat, sealed"]].map(([k, n]) => `<th class="num sort" data-s="${k}">${n}${k === state.ssort ? " ▼" : ""}</th>`).join("")}<th class="num">Top fifth after costs, sealed (bp)</th><th class="num">Top fifth replaced each period</th><th>Out of sample</th></tr>
-      ${rows.map(x => `<tr class="click ${x.name === state.ssig ? "sel" : ""}" data-g="${esc(x.name)}"><td><b>${esc(pretty(x.name))}</b>${x.name === q.chosen ? ` <span class="badge good">★ agent's pick</span>` : ""}</td><td class="num">${num(tv(x, "seen"))}</td><td class="num">${num(tv(x, "sealed"))}</td><td class="num">${signed(x.sealed[h].top_bucket_excess_after_cost_bp, 1)}</td><td class="num">${Math.round(x.sealed[h].top_bucket_turnover * 100)}%</td><td>${luckBadge(tv(x, "sealed"))}</td></tr>`).join("")}</table></div>
-      <div class="help" style="margin-top:6px">${q.signals.length} of the ${q.tried} files the agent tried are scored here. Stocks are ranked by the signal each day; "top fifth" is the fifth it likes best, against the average stock, after ${q.cost_bp} bp per trade.</div></div>
+  <section style="margin-top:18px"><div class="charthead"><h2>Scoreboard</h2><span class="help">Click any row to inspect · t ≥ 2 passes</span></div>
+    <div class="card" style="margin-top:8px"><div class="scroll"><table id="board"><tr><th>Search</th><th class="num">Tried</th><th>Agent's pick</th><th class="num">Seen t</th><th class="num">Sealed t</th><th>Result</th><th class="num">API cost</th></tr>${board}</table></div></div>
   </section>
   <section>
+    <div class="charthead">
+      <div class="seg" id="qpick">${Q.map((x, i) => `<button class="${i === state.srch ? "on" : ""}" data-i="${i}">${esc(uShort(x.universe))}</button>`).join("")}</div>
+      <div class="seg" id="hzpick">${["1D", "5D", "21D"].map(k => `<button class="${k === h ? "on" : ""}" data-k="${k}">${k.replace("D", "d")} hold</button>`).join("")}</div>
+    </div>
+    <div class="tiles" style="margin-top:12px">
+      <div class="card tile"><div class="label">Passed seen (t ≥ 2)</div><div class="value">${looked} / ${q.signals.length}</div><div class="sub">${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)}</div></div>
+      <div class="card tile"><div class="label">Passed sealed (t ≥ 2)</div><div class="value">${held} / ${q.signals.length}</div><div class="sub">${q.sealed[0].slice(0, 4)}–${q.sealed[1].slice(0, 4)} (unseen)</div></div>
+      <div class="card tile"><div class="label">Rank carryover</div><div class="value" style="display:flex;align-items:center;gap:8px">${num(rho)} ${rho >= 0.5 ? `<span class="badge good">✓ Yes</span>` : rho > 0.2 ? `<span class="badge warn">ⓘ Weak</span>` : `<span class="badge bad">✗ No</span>`}</div><div class="sub">Spearman ρ, seen vs sealed</div></div>
+      <div class="card tile"><div class="label">Agent's own call</div><div class="verdict" style="margin:6px 0 4px"><span class="badge ${rejected ? "bad" : "good"}">${rejected ? "✗ Rejected pick" : "✓ Approved"}</span></div><div class="sub" title="${esc(q.verdict)}">Internal ${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)} holdout failed</div></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:14px">
+      <div class="card"><div id="c-scatter"></div><div class="help">★ agent's pick · click any dot to inspect</div></div>
+      <div class="card detail" id="sigdetail"></div>
+    </div>
+    <div class="card" style="margin-top:14px"><div class="scroll"><table id="sigtable"><tr><th>Signal</th>${[["seen", "Seen t"], ["sealed", "Sealed t"]].map(([k, n]) => `<th class="num sort" data-s="${k}">${n}${k === state.ssort ? " ▼" : ""}</th>`).join("")}<th class="num">Top 20% net (bp)</th><th class="num">Turnover</th><th>Result</th></tr>
+      ${rows.map(x => `<tr class="click ${x.name === state.ssig ? "sel" : ""}" data-g="${esc(x.name)}"><td><b>${esc(pretty(x.name))}</b>${x.name === q.chosen ? ` <span class="badge good">★ Pick</span>` : ""}</td><td class="num">${num(tv(x, "seen"))}</td><td class="num">${num(tv(x, "sealed"))}</td><td class="num">${signed(x.sealed[h].top_bucket_excess_after_cost_bp, 1)}</td><td class="num">${Math.round(x.sealed[h].top_bucket_turnover * 100)}%</td><td>${luckBadge(tv(x, "sealed"))}</td></tr>`).join("")}</table></div>
+      <div class="help" style="margin-top:6px">${q.signals.length} signals · ${q.cost_bp} bp/side cost · click a row to inspect</div></div>
+  </section>
+  <section style="margin-top:16px">
     <details class="card report">
-      <summary><span>The agent's report, in its own words <span class="help" style="font-weight:400">(${esc(q.universe)} · ${q.tried} signals tried)</span></span></summary>
+      <summary><span>Agent's full report <span class="help" style="font-weight:400">(${esc(uShort(q.universe))} · ${q.tried} signals)</span></span></summary>
       <div class="rbody">${mdReport(q.reply)}
-        <div class="help" style="margin-top:8px">The periods in this report are the agent's own split of the ${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)} data it was given. The chart above treats all of that data as "seen" and ${q.sealed[0].slice(0, 4)}–${q.sealed[1].slice(0, 4)} as "sealed".</div>
+        <div class="help" style="margin-top:8px">Periods inside this report are the agent's internal split of ${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)}; the chart above compares all of ${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)} against sealed ${q.sealed[0].slice(0, 4)}–${q.sealed[1].slice(0, 4)}.</div>
       </div>
     </details>
   </section>`;
 }
 function scatter(host, q) {
   host.innerHTML = ""; host.classList.add("chart");
-  const W = Math.max(300, host.clientWidth), H = 380, m = { l: 44, r: 18, t: 12, b: 40 }, h = state.hz;
+  const W = Math.max(300, host.clientWidth), H = 370, m = { l: 44, r: 18, t: 12, b: 38 }, h = state.hz;
   const pts = q.signals.map(x => ({ x: x.seen[h].t_value, y: x.sealed[h].t_value, name: x.name }));
   const lim = Math.max(3, Math.ceil(Math.max(...pts.flatMap(p => [Math.abs(p.x), Math.abs(p.y)])) + 0.3));
   const iw = W - m.l - m.r, ih = H - m.t - m.b, X = v => m.l + (v + lim) / (2 * lim) * iw, Y = v => m.t + (1 - (v + lim) / (2 * lim)) * ih;
-  const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Each signal's t-stat on seen data against sealed data" }); host.appendChild(svg);
+  const svg = S("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Seen vs sealed t-stat" }); host.appendChild(svg);
   S("rect", { x: X(2), y: Y(lim), width: X(lim) - X(2), height: Y(2) - Y(lim), fill: "var(--good)", opacity: .13 }, svg);
   for (let v = -lim; v <= lim; v++) { S("line", { x1: X(v), x2: X(v), y1: m.t, y2: m.t + ih, stroke: v === 0 ? "var(--text-3)" : "var(--grid)" }, svg); S("line", { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--text-3)" : "var(--grid)" }, svg);
     S("text", { x: X(v), y: m.t + ih + 14, "text-anchor": "middle" }, svg).textContent = v; S("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = v; }
-  S("text", { x: m.l + iw / 2, y: H - 6, "text-anchor": "middle", class: "label-strong" }, svg).textContent = "t-stat on the years the agent could see →";
-  S("text", { x: 12, y: m.t + ih / 2, "text-anchor": "middle", class: "label-strong", transform: `rotate(-90 12 ${m.t + ih / 2})` }, svg).textContent = "t-stat on sealed years →";
-  S("text", { x: X(lim) - 6, y: Y(lim) + 14, "text-anchor": "end" }, svg).textContent = "worth having";
+  S("text", { x: m.l + iw / 2, y: H - 5, "text-anchor": "middle", class: "label-strong" }, svg).textContent = `Seen t-stat (${q.seen[0].slice(0, 4)}–${q.seen[1].slice(0, 4)}) →`;
+  S("text", { x: 12, y: m.t + ih / 2, "text-anchor": "middle", class: "label-strong", transform: `rotate(-90 12 ${m.t + ih / 2})` }, svg).textContent = `Sealed t-stat (${q.sealed[0].slice(0, 4)}–${q.sealed[1].slice(0, 4)}) →`;
+  S("text", { x: X(lim) - 6, y: Y(lim) + 14, "text-anchor": "end" }, svg).textContent = "target (t ≥ 2)";
   const tip = tipFor(host);
   for (const p of pts) { const sel = p.name === state.ssig, ch = p.name === q.chosen;
     const g = S("g", { style: "cursor:pointer", tabindex: 0, role: "button", "aria-label": pretty(p.name) }, svg);
@@ -423,18 +431,18 @@ function scatter(host, q) {
 }
 function sigDetail(q) {
   const x = q.signals.find(g => g.name === state.ssig), bk = x.sealed[state.hz].by_bucket_bp, mx = Math.max(...bk.map(Math.abs)) || 1;
-  $("#sigdetail").innerHTML = `<div class="charthead"><h3>${esc(pretty(x.name))}</h3><span>${x.name === q.chosen ? `<span class="badge good">★ The agent's pick</span> ` : ""}${x.checked ? `<span class="badge good">✓ No look-ahead; number recomputed by hand</span>` : `<span class="badge warn">ⓘ Not checked</span>`}</span></div>
-    <h4>The agent's code</h4><pre style="margin:0;padding:10px 12px;background:var(--surface-2);border-radius:8px;overflow:auto;font-size:12.5px">${esc(x.code)}</pre>
-    <h4>Scores</h4><table><tr><th>Held</th><th class="num">t-stat, seen</th><th class="num">t-stat, sealed</th><th class="num">Top fifth after costs, sealed (bp)</th><th>Out of sample</th></tr>
-      ${["1D", "5D", "21D"].map(k => `<tr class="${k === state.hz ? "sel" : ""}" style="cursor:pointer" data-sh="${k}"><td style="white-space:nowrap">${k.replace("D", "")} day${k === "1D" ? "" : "s"}</td><td class="num">${num(x.seen[k].t_value)}</td><td class="num">${num(x.sealed[k].t_value)}</td><td class="num">${signed(x.sealed[k].top_bucket_excess_after_cost_bp, 1)}</td><td>${luckBadge(x.sealed[k].t_value)}</td></tr>`).join("")}</table>
-    <h4>Sealed years: return of each fifth of stocks, worst-ranked to best-ranked (bp, against the average)</h4>
+  $("#sigdetail").innerHTML = `<div class="charthead"><h3>${esc(pretty(x.name))}</h3><span>${x.name === q.chosen ? `<span class="badge good">★ Pick</span> ` : ""}${x.checked ? `<span class="badge good" title="No look-ahead; verified by hand">✓ Checked</span>` : `<span class="badge warn">ⓘ Unchecked</span>`}</span></div>
+    <h4>Code</h4><pre style="margin:0;padding:10px 12px;background:var(--surface-2);border-radius:8px;overflow:auto;font-size:12.5px">${esc(x.code)}</pre>
+    <h4>Scores</h4><table><tr><th>Hold</th><th class="num">Seen t</th><th class="num">Sealed t</th><th class="num">Top 20% net (bp)</th><th>Result</th></tr>
+      ${["1D", "5D", "21D"].map(k => `<tr class="${k === state.hz ? "sel" : ""}" style="cursor:pointer" data-sh="${k}"><td style="white-space:nowrap">${k.replace("D", "d")}</td><td class="num">${num(x.seen[k].t_value)}</td><td class="num">${num(x.sealed[k].t_value)}</td><td class="num">${signed(x.sealed[k].top_bucket_excess_after_cost_bp, 1)}</td><td>${luckBadge(x.sealed[k].t_value)}</td></tr>`).join("")}</table>
+    <h4>Sealed quintiles (bp vs avg)</h4>
     <div class="qbars">${bk.map((v, i) => {
       const h = Math.max(3, Math.round(Math.abs(v) / mx * 38));
       const up = v >= 0 ? `<div class="v">${signed(v, 1)}</div><div class="b" style="height:${h}px;background:var(--good)"></div>` : "";
       const dn = v < 0 ? `<div class="b" style="height:${h}px;background:var(--bad)"></div><div class="v">${signed(v, 1)}</div>` : "";
       return `<div class="qcol"><div class="up">${up}</div><div class="dn">${dn}</div><div class="help">${i === 0 ? "worst" : i === 4 ? "best" : i + 1}</div></div>`;
     }).join("")}</div>
-    <div class="help" style="margin-top:6px">Bars above the line beat the average stock; bars below lagged it. A signal that works rises from left to right.</div>`;
+    <div class="help" style="margin-top:4px">Working signals climb left → right.</div>`;
   $$("#sigdetail tr[data-sh]").forEach(e => e.onclick = () => { state.hz = e.dataset.sh; render(); });
 }
 function overview(run) {
@@ -445,43 +453,39 @@ function overview(run) {
   const hz = D.regimes.surveys[0].horizons, strong = hz.some(h => Math.abs(h.t_value) >= 2);
   const none = !(reg0.p_earn < 0.01 && reg0.p_timing < 0.01);
   const kept = run.variants.filter(v => v.verdict === "keep").length;
-  const stand = T.pos === 0 ? `Flat. A trade would open if the score passed +${T.entry} or −${T.entry}.` : `${sideText(T.pos)}, since ${esc(T.since)} (${T.days} trading days).`;
+  const stand = T.pos === 0 ? `Flat (opens beyond ±${T.entry}).` : `Since ${esc(T.since)} (${T.days}d).`;
   return `
   <div class="card call" style="border-left-color:var(--accent)">
-    <div class="eyebrow" style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)">What the analysis found · US daily data, ${run.windows.dev[0].slice(0, 4)} to ${run.windows.fresh[1].slice(0, 4)}</div>
-    <ul style="font-size:15px">
-      <li><b>Mean reversion:</b> ${strong ? "the z-score has some power to predict the pair's return." : "the rolling z-score does not predict what credit against equity does next"} (t-stat ${hz.map(h => `${num(h.t_value)} at ${h.horizon_days} days`).join(", ")}). Trading it returned ${signed(base.dev.ann_return_pct)}% a year after costs, then ${signed(base.held.ann_return_pct)}% and ${signed(base.fresh.ann_return_pct)}% in the two later periods.</li>
-      <li><b>Regimes:</b> ${none ? `no regime found. Of ${reg0.rules.length} regime rules, the best separates the signal's good days from its bad ones no better than luck would (p = ${num(reg0.p_earn, 2)}).` : "one regime rule passes the luck check."} <button data-go="regimes" style="border:0;background:none;color:var(--accent);padding:0">See the regimes →</button></li>
-      <li><b>The agents:</b> proposed ${run.variants.length - 1} variations on the idea; their critic kept ${kept}. <button data-go="versions" style="border:0;background:none;color:var(--accent);padding:0">Read their argument →</button></li>
+    <div style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)">Credit vs equity · US daily, ${run.windows.dev[0].slice(0, 4)}–${run.windows.fresh[1].slice(0, 4)}</div>
+    <ul style="font-size:14px">
+      <li><b>Signal:</b> ${strong ? "some predictability" : "no forward predictability"} (t ${hz.map(h => `${num(h.t_value)}`).join(" / ")} at 1–63d); backtest ${signed(base.dev.ann_return_pct)}% study, ${signed(base.held.ann_return_pct)}% held-back, ${signed(base.fresh.ann_return_pct)}% new.</li>
+      <li><b>Regimes:</b> ${none ? `none of ${reg0.rules.length} rules beats luck (p = ${num(reg0.p_earn, 2)}).` : "one rule passes."} <button data-go="regimes" style="border:0;background:none;color:var(--accent);padding:0">Regimes →</button></li>
+      <li><b>Agents:</b> proposed ${run.variants.length - 1} variants, critic kept ${kept}. <button data-go="versions" style="border:0;background:none;color:var(--accent);padding:0">Debate →</button></li>
     </ul>
   </div>
-  <section><h2>The signal</h2>
-    <p class="lede">Credit against equity, with each side sized to the same risk. The z-score says how far the gap between them is from its recent average. Two ways to measure the gap:</p>
-    <div class="card">
-      <div class="charthead"><div class="seg" id="sigtoday">${D.today.signals.map((x, i) => `<button class="${i === state.sig ? "on" : ""}" data-i="${i}">${esc(x.label)}</button>`).join("")}</div><span class="help">last close in the data: ${esc(T.date)}</span></div>
-      <div class="grid2" style="grid-template-columns:minmax(220px,300px) 1fr;margin-top:12px">
-        <div><div class="tile"><div class="label">z-score now</div><div class="big">${T.z > 0 ? "+" : ""}${num(T.z)}</div></div>
+  <section style="margin-top:18px">
+    <div class="charthead"><h2>Signal now</h2><div class="seg" id="sigtoday">${D.today.signals.map((x, i) => `<button class="${i === state.sig ? "on" : ""}" data-i="${i}">${i === 0 ? "Rolling z-score" : "Level gap"}</button>`).join("")}</div></div>
+    <div class="card" style="margin-top:8px">
+      <div class="grid2" style="grid-template-columns:minmax(210px,280px) 1fr">
+        <div><div class="tile"><div class="label">z-score · ${esc(T.date)}</div><div class="big">${T.z > 0 ? "+" : ""}${num(T.z)}</div></div>
           <div style="margin-top:10px"><span class="badge ${T.pos ? "warn" : ""}">${sideText(T.pos)}</span></div>
-          <div class="sub" style="margin-top:6px;color:var(--text-2)">${stand}</div>
-          <div class="tile" style="margin-top:14px"><div class="label">Market state now</div></div>
-          <div class="chips" style="margin-top:6px">${Object.entries(D.today.regimes).filter(([, v]) => v).map(([k, v]) => `<span class="badge">${esc(REG[k] || k)}: ${esc(v)}</span>`).join("")}</div></div>
-        <div><div id="c-z"></div><div class="help">The score over the last two years. Dashed lines: where a mean-reversion trade opens (±${T.entry}). Shaded: days in a trade (green long credit, red short credit).</div></div>
+          <div class="sub" style="margin-top:5px;color:var(--text-2)">${stand}</div>
+          <div class="chips" style="margin-top:12px">${Object.entries(D.today.regimes).filter(([, v]) => v).map(([k, v]) => `<span class="badge">${esc(REG[k] || k)}: ${esc(v)}</span>`).join("")}</div></div>
+        <div><div id="c-z"></div><div class="help">2-year z-score · dashed ±${T.entry} entry · shaded = in trade (green long credit, red short).</div></div>
       </div>
     </div>
   </section>
-  <section><h2>Does the score predict what happens next?</h2>
-    <p class="lede">If the gap closes again, a high score should be followed by a gain for the side that lagged. A t-stat above about 2 would say it does. Study years only.</p>
-    <div class="tiles">${sv.horizons.map(h => `<div class="card tile"><div class="label">Next ${h.horizon_days} day${h.horizon_days > 1 ? "s" : ""}</div><div class="value">t ${num(h.t_value)}</div><div class="verdict">${luckBadge(h.t_value)}</div></div>`).join("")}</div>
+  <section><h2>Forward predictability <span class="help" style="font-weight:400">(study years)</span></h2>
+    <div class="tiles" style="margin-top:8px">${sv.horizons.map(h => `<div class="card tile"><div class="label">${h.horizon_days}d ahead</div><div class="value">t ${num(h.t_value)}</div><div class="verdict">${luckBadge(h.t_value)}</div></div>`).join("")}</div>
   </section>
-  <section><h2>What trading it would have made</h2>
-    <p class="lede">Open when the score passes ±1.5, close when it comes back. After costs. Only the study years were visible to the agents; the other two periods are the honest test.</p>
-    <div class="card"><div class="scroll"><table><tr><th>Period</th><th class="num">Return %/yr</th><th class="num">Sharpe</th><th class="num">Max drawdown %</th><th class="num">t-stat</th><th>Read</th></tr>
-      ${["dev", "held", "fresh"].map(k => { const c = cell[k]; return `<tr><td><b>${PER[k]}</b> <span class="help">${run.windows[k][0].slice(0, 4)} to ${run.windows[k][1].slice(0, 4)}</span></td><td class="num">${signed(c.ann_return_pct)}</td><td class="num">${num(c.sharpe)}</td><td class="num">${num(c.max_drawdown_pct, 1)}</td><td class="num">${num(c.t_value)}</td><td>${luckBadge(c.t_value)}</td></tr>`; }).join("")}</table></div></div>
+  <section><h2>Backtest performance</h2>
+    <div class="card" style="margin-top:8px"><div class="scroll"><table><tr><th>Period</th><th class="num">Return %/yr</th><th class="num">Sharpe</th><th class="num">Max DD %</th><th class="num">t-stat</th><th>Result</th></tr>
+      ${["dev", "held", "fresh"].map(k => { const c = cell[k]; return `<tr><td><b>${PER[k]}</b> <span class="help">${run.windows[k][0].slice(0, 4)}–${run.windows[k][1].slice(0, 4)}</span></td><td class="num">${signed(c.ann_return_pct)}</td><td class="num">${num(c.sharpe)}</td><td class="num">${num(c.max_drawdown_pct, 1)}</td><td class="num">${num(c.t_value)}</td><td>${luckBadge(c.t_value)}</td></tr>`; }).join("")}</table></div></div>
     <div class="card" style="margin-top:12px">
-      <div class="charthead"><h3>Growth of 1 unit of capital, for the versions the agents tried</h3><div class="seg" id="ppick"></div></div>
+      <div class="charthead"><h3>Growth of $1 across variants</h3><div class="seg" id="ppick"></div></div>
       <div class="seg" id="vpick" style="margin-top:8px"></div>
       <div id="c-growth" style="margin-top:10px"></div>
-      <div class="help" style="margin-top:6px">Each leg sized to 10% a year of volatility. Costs: ${run.cost_bp[0]} bp per trade on the credit leg, ${run.cost_bp[1]} bp on equity.</div>
+      <div class="help" style="margin-top:6px">10% vol/leg · ${run.cost_bp[0]} bp credit, ${run.cost_bp[1]} bp equity.</div>
     </div>
   </section>`;
 }
@@ -512,16 +516,17 @@ function tradeStats(v, run, k) {
   return { n: t.length, hit: t.length ? wins / t.length : null, avg: t.length ? t.reduce((s, x) => s + x.pnl, 0) / t.length : null, days: t.length ? t.reduce((s, x) => s + x.days, 0) / t.length : null };
 }
 function versions(run) {
-  const k = state.vper, COLS = [["ann_return_pct", "Return %/yr"], ["sharpe", "Sharpe"], ["max_drawdown_pct", "Max drawdown %"], ["t_value", "t-stat"]];
+  const k = state.vper, COLS = [["ann_return_pct", "Return %/yr"], ["sharpe", "Sharpe"], ["max_drawdown_pct", "Max DD %"], ["t_value", "t-stat"]];
   const rows = run.variants.map(v => ({ v, s: v.periods[k].stats, ts: tradeStats(v, run, k) })).sort((a, b) => (b.s[state.vsort] ?? -99) - (a.s[state.vsort] ?? -99));
-  return `<section style="margin-top:0"><h2>What the head of desk decided</h2>
-    <blockquote>${esc(run.rationale)}</blockquote>
-    <div class="help" style="margin-top:6px">Written by the model before it saw any later year. ${run.calls} model calls, $${run.cost.toFixed(2)}.</div></section>
-    <section><h2>Versions the agents tried</h2>
-    <p class="lede">Every version of the signal from this run, side by side. Choose the period, click a column to rank, click a row to open it. Only the study years were visible to the agents; the other two are the honest test.</p>
-    <div class="seg" id="vperpick">${["dev", "held", "fresh"].map(p => `<button class="${p === k ? "on" : ""}" data-p="${p}" title="${PERHELP[p]}">${PER[p]} · ${run.windows[p][0].slice(0, 4)}–${run.windows[p][1].slice(0, 4)}</button>`).join("")}</div>
-    <div class="card" style="margin-top:12px"><div class="scroll"><table id="vtable"><tr><th>Strategy</th><th>Critic</th>${COLS.map(([c, n]) => `<th class="num sort" data-s="${c}">${n}${c === state.vsort ? " ▼" : ""}</th>`).join("")}<th class="num">Cost drag %/yr</th><th class="num">Trades</th><th class="num">Win rate</th><th class="num">Time in a trade</th><th>Read</th></tr>
-      ${rows.map(({ v, s, ts }) => `<tr class="click ${v.name === state.version ? "sel" : ""}" data-v="${esc(v.name)}"><td>${swatch(colourOf(run, v.name))} <b>${esc(v.title)}</b>${v.name === run.choice ? ` <span class="badge good">★ desk's pick</span>` : ""}</td><td>${v.verdict === "keep" ? "✓ kept" : v.verdict === "drop" ? "✗ dropped" : "–"}</td>
+  const pick = run.variants.find(v => v.name === run.choice);
+  return `<details class="card report">
+      <summary><span>Head of desk decision: <b>${pick ? esc(pick.title) : "None (declined)"}</b> <span class="help" style="font-weight:400">· ${run.calls} calls · $${run.cost.toFixed(2)}</span></span></summary>
+      <div class="rbody"><blockquote>${esc(run.rationale)}</blockquote><div class="help" style="margin-top:6px">Written before seeing held-back or new years.</div></div>
+    </details>
+    <section style="margin-top:16px">
+    <div class="charthead"><h2>Variants tested</h2><div class="seg" id="vperpick">${["dev", "held", "fresh"].map(p => `<button class="${p === k ? "on" : ""}" data-p="${p}" title="${PERHELP[p]}">${PER[p]} · ${run.windows[p][0].slice(0, 4)}–${run.windows[p][1].slice(0, 4)}</button>`).join("")}</div></div>
+    <div class="card" style="margin-top:10px"><div class="scroll"><table id="vtable"><tr><th>Variant</th><th>Critic</th>${COLS.map(([c, n]) => `<th class="num sort" data-s="${c}">${n}${c === state.vsort ? " ▼" : ""}</th>`).join("")}<th class="num">Cost %/yr</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Time in</th><th>Result</th></tr>
+      ${rows.map(({ v, s, ts }) => `<tr class="click ${v.name === state.version ? "sel" : ""}" data-v="${esc(v.name)}"><td>${swatch(colourOf(run, v.name))} <b>${esc(v.title)}</b>${v.name === run.choice ? ` <span class="badge good">★ Pick</span>` : ""}</td><td>${v.verdict === "keep" ? "✓ Kept" : v.verdict === "drop" ? "✗ Dropped" : "–"}</td>
         <td class="num">${signed(s.ann_return_pct)}</td><td class="num">${num(s.sharpe)}</td><td class="num">${num(s.max_drawdown_pct, 1)}</td><td class="num">${num(s.t_value)}</td>
         <td class="num">${num((s.ann_return_before_costs_pct ?? s.ann_return_pct) - s.ann_return_pct)}</td><td class="num">${ts.n}</td><td class="num">${ts.hit == null ? "–" : Math.round(ts.hit * 100) + "%"}</td><td class="num">${Math.round(s.days_in_market / s.days * 100)}%</td><td>${luckBadge(s.trades ? s.t_value : null)}</td></tr>`).join("")}</table></div></div>
     <div class="card detail" id="vdetail" style="margin-top:14px"></div></section>`;
@@ -529,24 +534,22 @@ function versions(run) {
 function versionDetail(run) {
   const v = run.variants.find(x => x.name === state.version), P = v.periods, now = D.today.regimes;
   const rows = ["dev", "held", "fresh"].map(k => { const s = P[k].stats, ts = tradeStats(v, run, k);
-    return `<tr class="click ${k === state.vper ? "sel" : ""}" data-p="${k}"><td><b>${PER[k]}</b><div class="help">${run.windows[k][0].slice(0, 4)} to ${run.windows[k][1].slice(0, 4)} · ${PERHELP[k]}</div></td><td class="num">${signed(s.ann_return_pct)}</td><td class="num">${num(s.ann_return_before_costs_pct)}</td><td class="num">${num(s.sharpe)}</td><td class="num">${num(s.max_drawdown_pct, 1)}</td><td class="num">${ts.n}</td><td class="num">${ts.hit == null ? "–" : Math.round(ts.hit * 100) + "%"}</td><td class="num">${ts.avg == null ? "–" : signed(ts.avg)}</td><td class="num">${num(s.t_value)}</td><td>${luckBadge(s.trades ? s.t_value : null)}</td></tr>`; }).join("");
+    return `<tr class="click ${k === state.vper ? "sel" : ""}" data-p="${k}"><td><b>${PER[k]}</b> <span class="help">${run.windows[k][0].slice(0, 4)}–${run.windows[k][1].slice(0, 4)}</span></td><td class="num">${signed(s.ann_return_pct)}</td><td class="num">${num(s.ann_return_before_costs_pct)}</td><td class="num">${num(s.sharpe)}</td><td class="num">${num(s.max_drawdown_pct, 1)}</td><td class="num">${ts.n}</td><td class="num">${ts.hit == null ? "–" : Math.round(ts.hit * 100) + "%"}</td><td class="num">${ts.avg == null ? "–" : signed(ts.avg)}</td><td class="num">${num(s.t_value)}</td><td>${luckBadge(s.trades ? s.t_value : null)}</td></tr>`; }).join("");
   const regs = P[state.vper].regimes || [], [wa, wb] = run.windows[state.vper];
   const tr = v.trades.filter(x => x.in >= wa && x.in <= wb).slice().reverse();
   const last = v.reviews[v.reviews.length - 1];
   $("#vdetail").innerHTML = `
-    <div class="charthead"><h3>${esc(v.title)}</h3><span>${v.name === run.choice ? `<span class="badge good">★ The desk's pick</span> ` : ""}${verdictBadge(v)}</span></div>
-    <div style="max-width:900px;margin-top:6px">${esc(plainSpec(v.spec))}</div>
-    <div class="two" style="margin-top:14px">
-      <div><h4 style="margin-top:0">The case for (researcher)</h4><blockquote>${esc(v.hypothesis)}</blockquote></div>
-      <div><h4 style="margin-top:0">The case against (devil's advocate)</h4>${last ? `<blockquote style="border-left-color:var(--${last.verdict === "keep" ? "good" : "bad"})"><ul class="concerns" style="margin:0;color:var(--text)">${last.concerns.map(c => `<li>${esc(c)}</li>`).join("")}</ul></blockquote>` : `<div class="help">Not reviewed.</div>`}</div>
+    <div class="charthead"><h3>${esc(v.title)}</h3><span>${v.name === run.choice ? `<span class="badge good">★ Pick</span> ` : ""}${verdictBadge(v)}</span></div>
+    <div style="max-width:900px;margin-top:4px;color:var(--text-2)">${esc(plainSpec(v.spec))}</div>
+    <div class="two" style="margin-top:12px">
+      <div><h4 style="margin-top:0">For (researcher)</h4><blockquote>${esc(v.hypothesis)}</blockquote></div>
+      <div><h4 style="margin-top:0">Against (devil's advocate)</h4>${last ? `<blockquote style="border-left-color:var(--${last.verdict === "keep" ? "good" : "bad"})"><ul class="concerns" style="margin:0;color:var(--text)">${last.concerns.map(c => `<li>${esc(c)}</li>`).join("")}</ul></blockquote>` : `<div class="help">Not reviewed.</div>`}</div>
     </div>
-    <h4>Results by period</h4>
-    <div class="scroll"><table><tr><th>Period</th><th class="num">Return %/yr</th><th class="num">Before costs</th><th class="num">Sharpe</th><th class="num">Max drawdown %</th><th class="num">Trades</th><th class="num">Win rate</th><th class="num">Avg trade %</th><th class="num">t-stat</th><th>Read</th></tr>${rows}</table></div>
-    <div class="help" style="margin-top:6px">Click a period: the trades and regimes below follow it. Numbers are recomputed with the current code, so they can differ a little from figures the agents quote.</div>
+    <h4>By period <span class="help" style="font-weight:400;text-transform:none">(click a row to switch trades &amp; regimes)</span></h4>
+    <div class="scroll"><table><tr><th>Period</th><th class="num">Return %/yr</th><th class="num">Gross</th><th class="num">Sharpe</th><th class="num">Max DD %</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Avg %</th><th class="num">t-stat</th><th>Result</th></tr>${rows}</table></div>
     <div class="two" style="margin-top:4px">
-      <div><h4>Trades · ${PER[state.vper]} (${tr.length})</h4>${tr.length ? `<div class="blotter"><table><tr><th>Opened</th><th>Closed</th><th>Side</th><th class="num">Days</th><th class="num">P&amp;L %</th></tr>${tr.map(t => `<tr><td>${esc(t.in)}</td><td>${t.open ? "still open" : esc(t.out)}</td><td>${t.side > 0 ? "Long credit" : "Short credit"}</td><td class="num">${t.days}</td><td class="num">${signed(t.pnl)}</td></tr>`).join("")}</table></div><div class="help" style="margin-top:6px">P&amp;L on capital with each leg at 10% a year of volatility, after costs. Newest first.</div>` : `<div class="help">No trades in this period.</div>`}</div>
-      <div><h4>Where the P&amp;L came from · ${PER[state.vper]}</h4>${regs.length ? `<div class="scroll"><table><tr><th>When</th><th class="num">Days</th><th class="num">Return %/yr</th><th class="num">t</th><th style="width:30%"></th></tr>${regs.map(r => { const [rk, rv] = r.regime.split("="); return `<tr><td>${esc(niceRegime(r.regime))}${now[rk] === rv ? ` <span class="badge warn">now</span>` : ""}</td><td class="num">${r.days}</td><td class="num">${signed(r.ann_return_pct)}</td><td class="num">${num(r.t_value)}</td><td>${tbar(r.t_value)}</td></tr>`; }).join("")}</table></div>
-      <div class="help" style="margin-top:6px">"now" marks the market state at the last close. A strong row is a description, not a filter you can trade: see Regimes.</div>` : `<div class="help">No days in a trade in this period.</div>`}</div>
+      <div><h4>Trades · ${PER[state.vper]} (${tr.length})</h4>${tr.length ? `<div class="blotter"><table><tr><th>In</th><th>Out</th><th>Side</th><th class="num">Days</th><th class="num">P&amp;L %</th></tr>${tr.map(t => `<tr><td>${esc(t.in)}</td><td>${t.open ? "open" : esc(t.out)}</td><td>${t.side > 0 ? "Long credit" : "Short credit"}</td><td class="num">${t.days}</td><td class="num">${signed(t.pnl)}</td></tr>`).join("")}</table></div>` : `<div class="help">No trades.</div>`}</div>
+      <div><h4>P&amp;L by regime · ${PER[state.vper]}</h4>${regs.length ? `<div class="scroll"><table><tr><th>State</th><th class="num">Days</th><th class="num">%/yr</th><th class="num">t</th><th style="width:28%"></th></tr>${regs.map(r => { const [rk, rv] = r.regime.split("="); return `<tr><td>${esc(niceRegime(r.regime))}${now[rk] === rv ? ` <span class="badge warn">now</span>` : ""}</td><td class="num">${r.days}</td><td class="num">${signed(r.ann_return_pct)}</td><td class="num">${num(r.t_value)}</td><td>${tbar(r.t_value)}</td></tr>`; }).join("")}</table></div>` : `<div class="help">No days in trade.</div>`}</div>
     </div>`;
   $$("#vdetail tr[data-p]").forEach(e => e.onclick = () => { state.vper = e.dataset.p; render(); });
 }
@@ -556,19 +559,17 @@ function whatifView() {
   const X = D.what_if, find = (w, e) => X.cells.find(c => c.kind === state.wkind && c.window === w && c.entry === e && c.cost === state.wcost);
   const cur = find(state.wwin, state.went), heat = v => v == null ? "var(--surface-2)" : `color-mix(in srgb, var(--${v >= 0 ? "good" : "bad"}) ${Math.min(60, Math.abs(v) * 60)}%, var(--surface))`;
   const all = X.windows.flatMap(w => X.entries.map(e => find(w, e)[state.wper].sharpe)), posN = all.filter(v => v > 0).length;
-  return `<section style="margin-top:0"><h2>What if the settings were different?</h2>
-    <p class="lede">A real edge should not depend on one exact setting. Change the signal, its window, the entry level and the trading costs, and see whether the result holds. An idea that only works in one square of the grid is probably luck.</p>
-    <div class="card"><div class="kv" style="align-items:center;gap:10px 16px">
-      <div>Signal</div><div class="seg" id="wk">${[["perf", "Rolling z-score of relative performance"], ["level", "Level gap"]].map(([k, n]) => `<button class="${k === state.wkind ? "on" : ""}" data-k="${k}">${n}</button>`).join("")}</div>
-      <div>Window</div><div class="seg" id="ww">${X.windows.map(w => `<button class="${w === state.wwin ? "on" : ""}" data-k="${w}">${w} days</button>`).join("")}</div>
-      <div>Open a trade at</div><div class="seg" id="we">${X.entries.map(e => `<button class="${e === state.went ? "on" : ""}" data-k="${e}">z beyond ±${e}</button>`).join("")}</div>
-      <div>Trading costs</div><div class="seg" id="wc">${X.costs.map(c => `<button class="${c === state.wcost ? "on" : ""}" data-k="${c}">${c === 0 ? "None" : c === 1 ? "As assumed (5 bp credit, 2 bp equity)" : "Double"}</button>`).join("")}</div>
+  return `<section style="margin-top:0"><div class="charthead"><h2>Parameter sensitivity</h2><span class="help">Does the result survive small setting changes?</span></div>
+    <div class="card" style="margin-top:8px"><div class="kv" style="align-items:center;gap:8px 16px">
+      <div>Signal</div><div class="seg" id="wk">${[["perf", "Rolling z-score"], ["level", "Level gap"]].map(([k, n]) => `<button class="${k === state.wkind ? "on" : ""}" data-k="${k}">${n}</button>`).join("")}</div>
+      <div>Window</div><div class="seg" id="ww">${X.windows.map(w => `<button class="${w === state.wwin ? "on" : ""}" data-k="${w}">${w}d</button>`).join("")}</div>
+      <div>Entry</div><div class="seg" id="we">${X.entries.map(e => `<button class="${e === state.went ? "on" : ""}" data-k="${e}">±${e}</button>`).join("")}</div>
+      <div>Costs</div><div class="seg" id="wc">${X.costs.map(c => `<button class="${c === state.wcost ? "on" : ""}" data-k="${c}">${c === 0 ? "None" : c === 1 ? "Assumed" : "2×"}</button>`).join("")}</div>
     </div></div>
-    <div class="tiles" style="margin-top:12px">${["dev", "held", "fresh"].map(k => { const s = cur[k]; return `<div class="card tile"><div class="label">${PER[k]}</div><div class="value">${signed(s.ann_return_pct)}% a year</div><div class="sub">Sharpe ${num(s.sharpe)} · max drawdown ${num(s.max_drawdown_pct, 1)}% · ${s.trades} position changes</div><div class="verdict">${luckBadge(s.trades ? s.t_value : null)}</div></div>`; }).join("")}</div>
-    <div class="card" style="margin-top:12px"><div class="charthead"><h3>Sharpe ratio across the grid</h3><div class="seg" id="wp">${["dev", "held", "fresh"].map(k => `<button class="${k === state.wper ? "on" : ""}" data-k="${k}">${PER[k]}</button>`).join("")}</div></div>
-      <div class="scroll" style="margin-top:8px"><table class="heat"><tr><th></th>${X.entries.map(e => `<th>entry ±${e}</th>`).join("")}</tr>
-      ${X.windows.map(w => `<tr><th style="text-align:right">${w} days</th>${X.entries.map(e => { const c = find(w, e)[state.wper]; return `<td><button class="${w === state.wwin && e === state.went ? "sel" : ""}" data-w="${w}" data-e="${e}" style="background:${heat(c.sharpe)}">${num(c.sharpe)}<small>${signed(c.ann_return_pct, 1)}%/yr</small></button></td>`; }).join("")}</tr>`).join("")}</table></div>
-      <div class="help" style="margin-top:8px">${posN} of ${all.length} settings have a positive Sharpe in this period. Green is positive, red negative; click a square to select it. These results were computed for this page after the study, so they are a description, not a fresh test.</div></div></section>`;
+    <div class="tiles" style="margin-top:12px">${["dev", "held", "fresh"].map(k => { const s = cur[k]; return `<div class="card tile"><div class="label">${PER[k]}</div><div class="value">${signed(s.ann_return_pct)}%/yr</div><div class="sub">Sharpe ${num(s.sharpe)} · DD ${num(s.max_drawdown_pct, 1)}%</div><div class="verdict">${luckBadge(s.trades ? s.t_value : null)}</div></div>`; }).join("")}</div>
+    <div class="card" style="margin-top:12px"><div class="charthead"><h3>Sharpe grid <span class="help" style="font-weight:400">(${posN}/${all.length} positive · click any cell)</span></h3><div class="seg" id="wp">${["dev", "held", "fresh"].map(k => `<button class="${k === state.wper ? "on" : ""}" data-k="${k}">${PER[k]}</button>`).join("")}</div></div>
+      <div class="scroll" style="margin-top:8px"><table class="heat"><tr><th></th>${X.entries.map(e => `<th>±${e}</th>`).join("")}</tr>
+      ${X.windows.map(w => `<tr><th style="text-align:right">${w}d</th>${X.entries.map(e => { const c = find(w, e)[state.wper]; return `<td><button class="${w === state.wwin && e === state.went ? "sel" : ""}" data-w="${w}" data-e="${e}" style="background:${heat(c.sharpe)}">${num(c.sharpe)}<small>${signed(c.ann_return_pct, 1)}%</small></button></td>`; }).join("")}</tr>`).join("")}</table></div></div></section>`;
 }
 
 function regimesView() {
@@ -578,20 +579,18 @@ function regimesView() {
   const rules = [...sv.rules].sort((a, b) => val(b) - val(a));
   if (!state.rule || !rules.some(r => r.rule === state.rule)) state.rule = rules[0].rule;
   const cell = x => x ? `<td class="num">${num(x.t_diff)}</td>` : `<td class="num">–</td>`;
-  const pb = p => p < 0.01 ? `<span class="badge good">✓ More than luck</span>` : `<span class="badge warn">ⓘ No more than luck</span>`;
-  const READ = { sameday: "As first reported (the error)", filed: "Label from the evening before", beyond: "…and the signal's lean removed" };
-  return `<section style="margin-top:0"><h2>Which regimes does the signal work in?</h2>
-    <p class="lede">A regime is a market state set by a rule known at the time, such as "equity volatility is above its usual level". ${sv.rules.length} rules were fixed before looking, then tested on the development years. Because trying many rules makes one look good by chance, a luck check compares the best rule with the luckiest of that many tries.</p>
-    <div class="seg" id="sigpick">${G.surveys.map((s, i) => `<button class="${i === state.signal ? "on" : ""}" data-i="${i}">${esc(s.label)}</button>`).join("")}</div>
+  const pb = p => p < 0.01 ? `<span class="badge good">✓ Beats luck</span>` : `<span class="badge warn">ⓘ Luck</span>`;
+  return `<section style="margin-top:0">
+    <div class="charthead"><h2>${sv.rules.length} pre-specified regime rules</h2><div class="seg" id="sigpick">${G.surveys.map((s, i) => `<button class="${i === state.signal ? "on" : ""}" data-i="${i}">${i === 0 ? "Rolling z-score" : "Level gap"}</button>`).join("")}</div></div>
     <div class="tiles" style="margin-top:12px">
-      <div class="card tile"><div class="label">Does the signal predict returns?</div><div class="verdict">${luckBadge(Math.max(...sv.horizons.map(h => h.t_value)))}</div><div class="sub">t-value at ${sv.horizons.map(h => `${h.horizon_days} days: <b>${num(h.t_value)}</b>`).join(", ")}</div></div>
-      <div class="card tile"><div class="label">A regime in what it earns?</div><div class="verdict">${pb(sv.p_earn)}</div><div class="value">p = ${num(sv.p_earn, 3)}</div><div class="sub">chance that luck alone gives a best rule this good</div></div>
-      <div class="card tile"><div class="label">A regime in its timing?</div><div class="verdict">${pb(sv.p_timing)}</div><div class="value">p = ${num(sv.p_timing, 3)}</div><div class="sub">after removing what simply holding the signal's usual side would earn</div></div>
-      <div class="card tile"><div class="label">The desk's rule</div><div class="verdict"><span class="badge ${pass ? "good" : "bad"}">${pass ? "✓ A regime may be claimed" : "✗ No regime may be claimed"}</span></div><div class="sub">Both checks must be below 0.01. On made-up data with no regime this raised a false alarm on 3 of 160 tables.</div></div>
+      <div class="card tile"><div class="label">Signal predictability</div><div class="verdict">${luckBadge(Math.max(...sv.horizons.map(h => h.t_value)))}</div><div class="sub">${sv.horizons.map(h => `${h.horizon_days}d: <b>${num(h.t_value)}</b>`).join(" · ")}</div></div>
+      <div class="card tile"><div class="label">Earnings regime</div><div class="verdict">${pb(sv.p_earn)}</div><div class="value">p = ${num(sv.p_earn, 3)}</div><div class="sub">multiple-testing p-value</div></div>
+      <div class="card tile"><div class="label">Timing regime</div><div class="verdict">${pb(sv.p_timing)}</div><div class="value">p = ${num(sv.p_timing, 3)}</div><div class="sub">signal lean removed</div></div>
+      <div class="card tile"><div class="label">Desk verdict</div><div class="verdict"><span class="badge ${pass ? "good" : "bad"}">${pass ? "✓ Regime found" : "✗ No regime"}</span></div><div class="sub">Needs both p &lt; 0.01 (3/160 false alarms)</div></div>
     </div>
-    <div class="grid2" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);margin-top:14px">
-      <div class="card"><div class="charthead"><h3>The ${sv.rules.length} rules, best first</h3><span class="help">click a column to sort, a row to open</span></div>
-        <div class="scroll"><table id="ruletable"><tr><th>Rule</th><th>Better when</th>${[["earn", "t, earnings"], ["timing", "t, timing"], ["traded", "t, as traded"]].map(([k, n]) => `<th class="num sort" data-s="${k}">${n}${k === key ? " ▼" : ""}</th>`).join("")}</tr>
+    <div class="grid2" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);margin-top:14px">
+      <div class="card"><div class="charthead"><h3>Rules</h3><span class="help">click column to sort · row to inspect</span></div>
+        <div class="scroll"><table id="ruletable"><tr><th>Rule</th><th>Better in</th>${[["earn", "t earn"], ["timing", "t timing"], ["traded", "t traded"]].map(([k, n]) => `<th class="num sort" data-s="${k}">${n}${k === key ? " ▼" : ""}</th>`).join("")}</tr>
         ${rules.map(r => `<tr class="click ${r.rule === state.rule ? "sel" : ""}" data-r="${esc(r.rule)}"><td>${esc(short(r.describe))}</td><td>${esc((r[key] || r.earn || {}).better_in || "–")}</td>${cell(r.earn)}${cell(r.timing)}${cell(r.traded)}</tr>`).join("")}</table></div></div>
       <div class="card detail" id="ruledetail"></div>
     </div></section>`;
@@ -599,100 +598,85 @@ function regimesView() {
 function ruleDetail() {
   const sv = D.regimes.surveys[state.signal], r = sv.rules.find(x => x.rule === state.rule);
   const labels = Object.keys(r.share);
-  const block = (name, help, x) => !x ? `<h4>${name}</h4><div class="help">Not enough days.</div>` : `<h4>${name}</h4><div class="help" style="margin-bottom:4px">${help}</div>
-    <table><tr><th>When it is</th><th class="num">Days</th><th class="num">Return %/yr</th><th class="num">t</th><th style="width:36%"></th></tr>${labels.map(l => { const c = x.cells[l] || {}; return `<tr><td>${esc(l)}</td><td class="num">${c.days ?? "–"}</td><td class="num">${num(c.ann_return_pct)}</td><td class="num">${num(c.t_value)}</td><td>${tbar(c.t_value)}</td></tr>`; }).join("")}</table>
-    <div class="help" style="margin-top:4px">Difference: better when ${esc(x.better_in)}, t ${num(x.t_diff)}${x.both_halves ? ", in both halves of the period" : ", not in both halves"}.</div>`;
-  $("#ruledetail").innerHTML = `<h3>${esc(short(r.describe))}</h3><div class="help" style="margin-top:4px">${esc(r.describe)} · share of days: ${labels.map(l => `${esc(l)} ${Math.round(r.share[l] * 100)}%`).join(", ")}</div>
-    ${block("What the signal earns", "Every day counts; position follows the score; no costs.", r.earn)}
-    ${block("Its own timing", "The same, minus what holding its usual side would earn.", r.timing)}
-    ${block("As traded", "Only days in a trade, after costs.", r.traded)}`;
+  const block = (name, help, x) => !x ? `<h4>${name}</h4><div class="help">Not enough days.</div>` : `<h4>${name} <span class="help" style="font-weight:400;text-transform:none">· ${help}</span></h4>
+    <table><tr><th>State</th><th class="num">Days</th><th class="num">%/yr</th><th class="num">t</th><th style="width:34%"></th></tr>${labels.map(l => { const c = x.cells[l] || {}; return `<tr><td>${esc(l)}</td><td class="num">${c.days ?? "–"}</td><td class="num">${num(c.ann_return_pct)}</td><td class="num">${num(c.t_value)}</td><td>${tbar(c.t_value)}</td></tr>`; }).join("")}</table>
+    <div class="help" style="margin-top:4px">Better when ${esc(x.better_in)} (t ${num(x.t_diff)}${x.both_halves ? ", both halves" : ", one half only"}).</div>`;
+  $("#ruledetail").innerHTML = `<h3>${esc(short(r.describe))}</h3><div class="help" style="margin-top:4px">${labels.map(l => `${esc(l)} ${Math.round(r.share[l] * 100)}%`).join(" · ")}</div>
+    ${block("Earnings", "continuous, gross", r.earn)}
+    ${block("Timing", "signal lean removed", r.timing)}
+    ${block("As traded", "in-trade days, net", r.traded)}`;
 }
 
 function testsView() {
   const arm = D.trials[state.arm];
-  let h = `<section style="margin-top:0"><h2>Does the desk find the right answer when the answer is known?</h2>
-    <p class="lede">Real markets never reveal the right answer. So the whole desk was also run on made-up data: some tables where no version of the trade can work, and some with a real edge built in. The agents are not told the data is made up. Each square is one table; click it.</p>`;
+  let h = `<section style="margin-top:0"><div class="charthead"><h2>Known-answer synthetic tests</h2><span class="help">Agents tested on made-up markets (no edge vs planted edge)</span></div>`;
   if (arm) {
     const nul = arm.rows.filter(r => r.kind === "null"), pl = arm.rows.filter(r => r.kind === "planted");
     const fp = nul.filter(r => r.picked).length, found = pl.filter(r => r.picked).length;
     const dot = r => { const cls = r.kind === "null" ? (r.picked ? "bad" : "good") : (r.picked ? "good" : "warn"); const id = `${r.kind}-${r.seed}`;
       return `<button class="dot ${cls} ${state.cell === id ? "sel" : ""}" data-c="${id}" title="Table ${r.seed}">${r.kind === "null" ? (r.picked ? "✗" : "✓") : (r.picked ? "✓" : "–")}</button>`; };
-    h += `<div class="seg" id="armpick">${D.trials.map((a, i) => `<button class="${i === state.arm ? "on" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("")}</div>
+    h += `<div class="seg" id="armpick" style="margin-top:8px">${D.trials.map((a, i) => `<button class="${i === state.arm ? "on" : ""}" data-i="${i}">${esc(a.label)}</button>`).join("")}</div>
     <div class="tiles" style="margin-top:12px">
-      <div class="card tile"><div class="label">False picks</div><div class="value">${fp} of ${nul.length}</div><div class="sub">tables with no possible edge where the desk still picked a trade. Lower is better.</div></div>
-      <div class="card tile"><div class="label">Real edges found</div><div class="value">${found} of ${pl.length}</div><div class="sub">tables with an edge built in where the desk picked a trade. Higher is better.</div></div>
-      <div class="card tile"><div class="label">Luck check</div><div class="verdict">${arm.gate ? `<span class="badge good">Enforced in code</span>` : `<span class="badge">Shown to the agents only</span>`}</div><div class="sub">${arm.gate ? `No pick is recorded unless the reality check is below ${arm.gate}.` : "The head of desk sees the reality check and decides."}</div></div>
-      <div class="card tile"><div class="label">Cost</div><div class="value">${arm.cost ? "$" + arm.cost.toFixed(2) : "free"}</div><div class="sub">${arm.cost ? arm.calls + " model calls" : "scripted answers, no model"}</div></div>
+      <div class="card tile"><div class="label">False picks</div><div class="value">${fp} / ${nul.length}</div><div class="sub">lower is better</div></div>
+      <div class="card tile"><div class="label">Real edges found</div><div class="value">${found} / ${pl.length}</div><div class="sub">higher is better</div></div>
+      <div class="card tile"><div class="label">Luck gate</div><div class="verdict">${arm.gate ? `<span class="badge good">Enforced (p &lt; ${arm.gate})</span>` : `<span class="badge">Advisory only</span>`}</div></div>
+      <div class="card tile"><div class="label">Cost</div><div class="value">${arm.cost ? "$" + arm.cost.toFixed(2) : "free"}</div><div class="sub">${arm.cost ? arm.calls + " calls" : "scripted"}</div></div>
     </div>
-    <div class="two" style="margin-top:14px">
-      <div class="card"><h3 style="font-size:13px;margin:0">No edge possible: the right answer is "pick nothing"</h3><div class="dots">${nul.map(dot).join("")}</div><div class="help">✓ picked nothing · ✗ picked a trade</div></div>
-      <div class="card"><h3 style="font-size:13px;margin:0">A real edge built in: the right answer is "pick a trade"</h3><div class="dots">${pl.map(dot).join("")}</div><div class="help">✓ picked a trade · – passed</div></div>
+    <div class="two" style="margin-top:12px">
+      <div class="card"><h3 style="font-size:13px;margin:0">No edge (right call: pass)</h3><div class="dots">${nul.map(dot).join("")}</div><div class="help">✓ passed · ✗ false pick</div></div>
+      <div class="card"><h3 style="font-size:13px;margin:0">Planted edge (right call: pick)</h3><div class="dots">${pl.map(dot).join("")}</div><div class="help">✓ found · – missed</div></div>
     </div><div class="card" id="celldetail" style="margin-top:12px"></div>`;
   }
   const T = D.regime_trial;
   if (T) {
-    const KIND = { walk: ["Nothing to find", "the right answer is no claim"], calm: ["A regime built in (edge only when volatility is low)", "the right answer names it"], always: ["An edge every day, no regime built in", "a claim here comes from how the signal is built"] };
+    const KIND = { walk: ["No regime", "pass"], calm: ["Planted low-vol regime", "name it"], always: ["Always-on edge", "pass"] };
     const dot = r => { const cls = r.kind === "walk" ? (r.claimed ? "bad" : "good") : r.kind === "calm" ? (r.right ? "good" : r.claimed ? "bad" : "warn") : (r.claimed ? "warn" : "good"); const id = `${r.kind}-${r.seed}`;
       return `<button class="dot ${cls} ${state.rcell === id ? "sel" : ""}" data-rc="${id}" title="Table ${r.seed}">${r.claimed ? (r.kind === "calm" && r.right ? "✓" : "!") : "–"}</button>`; };
-    h += `</section><section><h2>The same test for the regime desk</h2>
-      <p class="lede">Here the question is which regime a signal works in. The desk shown uses scripted answers with the luck check enforced at ${T.gate ?? 0.01}; real agents have not run it yet.</p>
-      <div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">${Object.entries(KIND).map(([k, [name, help]]) => `<div class="card"><h3 style="font-size:13px;margin:0">${name}</h3><div class="help">${help}</div><div class="dots">${T.rows.filter(r => r.kind === k).map(dot).join("")}</div></div>`).join("")}</div>
-      <div class="help" style="margin-top:6px">✓ named the built-in regime · ! claimed a regime · – claimed nothing</div>
-      <div class="card" id="rcelldetail" style="margin-top:12px"></div>`;
+    h += `<details class="card report" style="margin-top:14px"><summary><span>Regime desk synthetic test <span class="help" style="font-weight:400">(scripted · gate p &lt; ${T.gate ?? 0.01})</span></span></summary>
+      <div class="rbody" style="max-width:none"><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">${Object.entries(KIND).map(([k, [name, help]]) => `<div class="card"><h3 style="font-size:13px;margin:0">${name} <span class="help">(${help})</span></h3><div class="dots">${T.rows.filter(r => r.kind === k).map(dot).join("")}</div></div>`).join("")}</div>
+      <div class="help" style="margin-top:6px">✓ right regime · ! claimed · – passed</div>
+      <div class="card" id="rcelldetail" style="margin-top:10px"></div></div></details>`;
   }
   return h + `</section>`;
 }
 function cellDetail() {
   const arm = D.trials[state.arm], host = $("#celldetail"); if (!host) return;
   const r = arm.rows.find(x => `${x.kind}-${x.seed}` === state.cell);
-  if (!r) { host.innerHTML = `<div class="help">Click a square to see what the desk did on that table.</div>`; return; }
+  if (!r) { host.innerHTML = `<div class="help">Click a square to inspect.</div>`; return; }
   const good = r.kind === "null" ? !r.picked : r.picked;
-  host.innerHTML = `<div class="charthead"><h3 style="font-size:15px">Table ${r.seed} · ${r.kind === "null" ? "no edge possible" : "real edge built in"}</h3><span class="badge ${good ? "good" : r.kind === "null" ? "bad" : "warn"}">${good ? "✓ Right call" : r.kind === "null" ? "✗ False pick" : "– Missed a real edge"}</span></div>
-    <div class="kv" style="margin-top:10px"><div>Versions tried</div><div>${r.tried ?? "–"}, ${r.kept} kept by the critic</div>
-    <div>Best t on development years</div><div>${num(r.best_dev_t)}</div>
-    <div>Reality check</div><div>p = ${num(r.rc_p, 3)} ${r.rc_p != null ? (r.rc_p < 0.05 ? "(better than luck)" : "(no better than luck)") : ""}</div>
-    <div>The desk</div><div>${r.picked ? `picked <b>${esc(r.pick_label)}</b>` : "picked nothing"}</div>
-    ${r.picked ? `<div>Its t-value</div><div>${num(r.pick_dev_t)} on development years, then ${num(r.pick_held_t)} on held-back years ${luckBadge(r.pick_held_t)}</div>` : ""}</div>`;
+  host.innerHTML = `<div class="charthead"><h3 style="font-size:14px">Table ${r.seed} · ${r.kind === "null" ? "no edge" : "planted edge"}</h3><span class="badge ${good ? "good" : r.kind === "null" ? "bad" : "warn"}">${good ? "✓ Right call" : r.kind === "null" ? "✗ False pick" : "– Missed"}</span></div>
+    <div class="kv" style="margin-top:8px"><div>Tried / kept</div><div>${r.tried ?? "–"} tried, ${r.kept} kept · best study t ${num(r.best_dev_t)} · reality check p = ${num(r.rc_p, 3)}</div>
+    <div>Decision</div><div>${r.picked ? `Picked <b>${esc(r.pick_label)}</b> (study t ${num(r.pick_dev_t)} → held-back t ${num(r.pick_held_t)}) ${luckBadge(r.pick_held_t)}` : "Picked nothing"}</div></div>`;
 }
 function rcellDetail() {
   const host = $("#rcelldetail"); if (!host) return;
   const r = D.regime_trial.rows.find(x => `${x.kind}-${x.seed}` === state.rcell);
-  if (!r) { host.innerHTML = `<div class="help">Click a square to see what the regime desk did on that table.</div>`; return; }
-  host.innerHTML = `<div class="kv"><div>Table</div><div>${r.seed} (${r.kind})</div><div>Rules tried</div><div>${r.rules_tried}</div>
-    <div>Luck check</div><div>p = ${num(r.luck_p, 3)} ${r.gated ? "· stopped by the rule, so no claim" : "· passed"}</div>
-    <div>Claims</div><div>${r.claims.length ? r.claims.map((c, i) => `${esc(c)} · on held-back years: ${r.holds[i] ? "held" : "did not hold"} (t ${num(r.held_t_diff[i])})`).join("<br>") : "none"}</div></div>`;
+  if (!r) { host.innerHTML = `<div class="help">Click a square to inspect.</div>`; return; }
+  host.innerHTML = `<div class="kv"><div>Table ${r.seed} (${r.kind})</div><div>${r.rules_tried} rules · luck p = ${num(r.luck_p, 3)} ${r.gated ? "(gated)" : "(passed)"}</div>
+    <div>Claims</div><div>${r.claims.length ? r.claims.map((c, i) => `${esc(c)} → held-back ${r.holds[i] ? "held" : "failed"} (t ${num(r.held_t_diff[i])})`).join("<br>") : "none"}</div></div>`;
 }
 
 function about(run) {
-  return `<section style="margin-top:0"><h2>How the desk works</h2>
-    <p class="lede">Blue steps are language models. Grey steps are code. Models never compute a number and never see a date.</p>
-    <div class="steps">${[["c", "Data", "Prices and spreads as known each day"], ["m", "Researcher", "Proposes versions, each with a reason"], ["c", "Test", "Returns, t-stats, regimes, luck bar"], ["m", "Devil's advocate", "Keeps or drops each version"], ["m", "Second round", "Researcher answers; critic reviews again"], ["m", "Head of desk", "Picks one kept version, or none"], ["c", "Held back, once", "One run on years nobody looked at"], ["c", "New years", "Claims recorded first, then tested"]]
-      .map(([k, b, s]) => `<div class="step ${k}"><b>${b}</b>${s}</div>`).join("")}</div></section>
-    <section><h2>Method and limits</h2><div class="card">
+  return `<section style="margin-top:0">
+    <details class="card report"><summary><span>How the desk works, method &amp; caveats <span class="help" style="font-weight:400">(pipeline · data · limits)</span></span></summary>
+    <div class="rbody" style="max-width:none">
+    <div class="steps">${[["c", "Data", "Daily prices & spreads"], ["m", "Researcher", "Proposes variants"], ["c", "Code", "Returns, t-stats, luck bar"], ["m", "Critic", "Keeps or drops"], ["m", "Round 2", "Rebuttal & re-check"], ["m", "Head", "Picks one, or none"], ["c", "Held back", "Run once"], ["c", "New years", "Final test"]]
+      .map(([k, b, s]) => `<div class="step ${k}"><b>${b}</b>${s}</div>`).join("")}</div>
+    <div class="help" style="margin-top:8px">Blue = language model · grey = code. Models never compute numbers or see dates.</div>
+    <h4 class="cap">Setup</h4>
     <div class="kv">
-      <div>Periods</div><div>Development ${run.windows.dev.join(" to ")} · held back ${run.windows.held.join(" to ")} · new years ${run.windows.fresh.join(" to ")}</div>
-      <div>Trade</div><div>Credit against equity, each leg held at 10% a year of volatility. Decided at a day's close, earns the next day's move.</div>
-      <div>Costs</div><div>${run.cost_bp[0]} bp per trade on the credit leg, ${run.cost_bp[1]} bp on equity.</div>
+      <div>Periods</div><div>Study ${run.windows.dev.join("–")} · held back ${run.windows.held.join("–")} · new ${run.windows.fresh.join("–")}</div>
+      <div>Trade &amp; costs</div><div>10% vol/leg; next-day execution; ${run.cost_bp[0]} bp credit, ${run.cost_bp[1]} bp equity.</div>
       <div>Models</div><div>${run.models.map(esc).join(", ") || "–"}</div>
-      <div>Numbers</div><div>Recomputed with the current code from the data tables. Words (reasons, objections) are quoted from the run.</div>
     </div>
-    <h4 class="cap">Terms</h4>
-    <div class="kv">
-      <div>Rolling z-score</div><div>How far today's gap is from its recent average, in units of its recent ups and downs.</div>
-      <div>t-value</div><div>Profit compared with its own noise. Above about 2, luck alone is an unlikely explanation.</div>
-      <div>Luck bar, reality check</div><div>Try enough versions and one looks good by chance. These ask whether the best beats the luckiest of that many tries.</div>
-      <div>Regime</div><div>A market state set by a rule known at the time.</div>
-    </div>
-    <h4 class="cap">What this does not show</h4>
+    <h4 class="cap">Caveats</h4>
     <ul class="caveats">
-      <li>Equity leg: an equal-weight index of today's S&amp;P 500 members to March 2024 (survivorship bias, no dividends), then the S&amp;P 500 index for 2024 to 2026.</li>
-      <li>Credit leg: built from Moody's Baa spread over the 10-year Treasury with a fixed duration of 7. It is not a traded instrument.</li>
-      <li>The agents argued from earlier numbers. Two errors were fixed afterwards: a one-day timing error in the credit leg (4 December), and regime tables that credited each day's profit to the same day's label (7 December). The numbers here are the corrected ones, so some figures quoted in the agents' own words differ from the tables.</li>
-      <li>The "What if" grid and the current reading were computed for this page after the study. They describe; they are not a fresh test.</li>
-      <li>Results for dropped versions on the held-back and new years are shown for the record. The desk did not see them, and they are not a fresh test.</li>
-      <li>The models were trained on data that covers these years. Dates are hidden from them, but crises can still be recognised.</li>
-      <li>Research prototype. Not investment advice.</li>
-    </ul></div></section>`;
+      <li>Equity leg: equal-weight current S&amp;P 500 members to Mar 2024 (survivorship bias, ex-div), then S&amp;P 500 index (2024–2026).</li>
+      <li>Credit leg: synthetic Moody's Baa spread over 10y Treasury (fixed duration 7), not a traded instrument.</li>
+      <li>Numbers are recomputed on fixed code (credit timing fixed Dec 4; evening-before regime labels fixed Dec 7), so agent quotes can differ slightly.</li>
+      <li>What-if grid, current reading, and dropped variants' later-period stats are descriptive, not fresh out-of-sample tests.</li>
+      <li>Models' pretraining covers these years; dates are hidden, though crises remain recognisable. Research prototype — not investment advice.</li>
+    </ul></div></details></section>`;
 }
 
 // ---------- page ----------
@@ -700,11 +684,11 @@ function render() {
   const run = D.runs[state.run];
   if (!state.shown) state.shown = new Set(["baseline", run.choice, run.variants.slice().sort((a, b) => b.periods.dev.stats.t_value - a.periods.dev.stats.t_value)[0].name].filter(n => run.variants.some(v => v.name === n)));
   if (!state.version || !run.variants.some(v => v.name === state.version)) state.version = run.variants.some(v => v.name === run.choice) ? run.choice : run.variants[0].name;
-  $("#views").innerHTML = VIEWS.map(([k, n]) => `<button role="tab" aria-selected="${k === state.view}" class="${k === state.view ? "on" : ""}" data-view="${k}" title="${GUIDE[k].q}">${n}</button>`).join("");
+  $("#views").innerHTML = VIEWS.map(([k, n]) => `<button role="tab" aria-selected="${k === state.view}" class="${k === state.view ? "on" : ""}" data-view="${k}" title="${GUIDE[k]}">${n}</button>`).join("");
   $$("#views button").forEach(b => b.onclick = () => go(b.dataset.view));
   $("#runwrap").style.display = (state.view === "search" || state.view === "regimes") ? "none" : "inline-flex";
   const app = $("#app");
-  app.innerHTML = guideCard(state.view) + (state.view === "search" ? searchView() : state.view === "overview" ? overview(run) : state.view === "versions" ? versions(run) : state.view === "regimes" ? regimesView() : whatifView() + `<div style="height:24px"></div>` + testsView() + `<div style="height:24px"></div>` + about(run)) + pager();
+  app.innerHTML = (state.view === "search" ? searchView() : state.view === "overview" ? overview(run) : state.view === "versions" ? versions(run) : state.view === "regimes" ? regimesView() : whatifView() + `<div style="height:20px"></div>` + testsView() + `<div style="height:16px"></div>` + about(run)) + pager();
   $$("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
   if (state.view === "search" && (D.searches || []).length) {
     const q = D.searches[state.srch];
