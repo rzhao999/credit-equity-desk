@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -33,9 +34,29 @@ TICKERS = ["SPY", "LQD", "HYG", "IEF", "^TNX", "^VIX"]
 
 
 def download_closes(period: str = "4y") -> pd.DataFrame:
-    raw = yf.download(TICKERS, period=period, auto_adjust=True, progress=False, threads=True)
+    # Surface the real Yahoo error (e.g. 429 rate limit) in CI logs instead of empty data.
+    try:
+        yf.config.debug.hide_exceptions = False
+    except Exception:
+        pass
+    raw = None
+    last_exc: Exception | None = None
+    for attempt, delay in enumerate((0, 30, 60), start=1):
+        if delay:
+            print(f"retrying yfinance download in {delay}s (attempt {attempt}/3)")
+            time.sleep(delay)
+        try:
+            raw = yf.download(TICKERS, period=period, auto_adjust=True, progress=False, threads=True)
+        except Exception as exc:  # Yahoo rate limits GitHub Actions IPs; back off and retry.
+            last_exc = exc
+            print(f"yfinance download attempt {attempt}/3 failed: {exc!r}")
+            raw = None
+            continue
+        if raw is not None and not raw.empty:
+            break
+        print(f"yfinance download attempt {attempt}/3 returned empty data")
     if raw is None or raw.empty:
-        raise RuntimeError("yfinance returned empty data")
+        raise RuntimeError("yfinance returned empty data") from last_exc
     closes = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
     closes = closes.copy()
     closes.index = pd.to_datetime(closes.index).tz_localize(None).strftime("%Y-%m-%d")
